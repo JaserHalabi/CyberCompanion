@@ -742,7 +742,6 @@ body { display: flex; }
   font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);
 }
 .sim-panel-bar > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sim-dots { display: flex; gap: 5px; flex-shrink: 0; }
 .sim-panel-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .sim-panel-body h4 { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 0 0 4px; }
 .sim-panel-body .btn { justify-content: center; }
@@ -767,22 +766,20 @@ textarea.sim-field { resize: vertical; line-height: 1.5; }
 }
 .sim-out.is-grow { flex: 1; min-height: 120px; }
 .sim-out.is-code { font-size: 11px; color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
-.sim-result { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-xs); font-size: 12px; line-height: 1.55; color: var(--text-secondary); }
-.sim-result.is-mono { padding: 10px; font-family: var(--font-mono); }
 /* Result state is set from JS as data-state; red is reserved for a successful attack. */
-.sim-result[data-state="danger"], .sim-out[data-state="danger"] {
+.sim-out[data-state="danger"] {
   background: var(--danger-dim); color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 40%, transparent);
 }
-.sim-result[data-state="success"], .sim-out[data-state="success"] {
+.sim-out[data-state="success"] {
   background: var(--success-dim); color: var(--success);
   border-color: color-mix(in srgb, var(--success) 40%, transparent);
 }
-.sim-result[data-state="warning"], .sim-out[data-state="warning"] {
+.sim-out[data-state="warning"] {
   background: var(--warning-dim); color: var(--warning);
   border-color: color-mix(in srgb, var(--warning) 40%, transparent);
 }
-.sim-result strong, .sim-out strong { color: inherit; }
+.sim-out strong { color: inherit; }
 .sim-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sim-chip {
   padding: 5px 10px; cursor: pointer;
@@ -799,13 +796,7 @@ textarea.sim-field { resize: vertical; line-height: 1.5; }
   background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-xs);
   font-size: 13px; color: var(--text-secondary); line-height: 1.6;
 }
-.section-body p.sim-caption { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
 /* Intercept is a live state: amber, not red. */
-
-/* XSS sandbox "browser" */
-.sim-browser { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
-/* White on purpose: the iframe is the simulated victim web page. */
-.sim-browser iframe { display: block; width: 100%; height: 260px; border: none; background: #fff; }
 
 /* SQLi walkthrough cards */
 .sim-step { background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; min-width: 0; }
