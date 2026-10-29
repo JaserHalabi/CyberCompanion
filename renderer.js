@@ -252,7 +252,7 @@ const MODULES = [
     { title: 'Identify an Injectable Parameter', desc: 'SQLmap does not find vulnerable parameters out of thin air — you point it at one. Use the manual testing from the SQLi module (a <code>&#39;</code> that breaks the query, or an error you provoked) to confirm a parameter is worth automating, for example a query-string <code>id</code> on a neutral practice target:', code: { lang: 'text', text: 'http://shop.local/item?id=1' } },
     { title: 'Scan a GET Parameter with -u', desc: 'The <code>-u</code> flag gives SQLmap a target URL. With nothing else, SQLmap sends GET requests and tests every parameter in the query string it can find — here, <code>id</code>:', code: { lang: 'bash', text: 'sqlmap -u "http://shop.local/item?id=1"' } },
     { title: 'Testing a POST Body with --data', desc: 'For a login form or any POST endpoint, pair <code>-u</code> with <code>--data</code> — a URL-encoded body string. SQLmap sends it as a POST request and tests every parameter inside the body instead of the query string:', code: { lang: 'bash', text: 'sqlmap -u "http://shop.local/login" --data="email=test@shop.local&password=test"' } },
-    { title: 'Scanning a Saved Request with -r', desc: 'For anything more complex — custom headers, cookies, a JSON body, multiple parameters — building the right <code>--data</code> string by hand gets tedious. The <code>-r</code> flag instead loads a complete raw HTTP request (request line, headers, and body together) straight from a text file, and SQLmap tests every parameter it finds in it. The next module (Burp Suite) lets you save exactly this kind of file from its Proxy or Repeater with "Save item" — for now, you can write one by hand the same way the Proxy Intercept Lab in that module builds one:', code: { lang: 'http', text: 'POST /login HTTP/1.1\nHost: shop.local\nContent-Type: application/json\nContent-Length: 45\n\n{"email":"test@shop.local","password":"test"}' } },
+    { title: 'Scanning a Saved Request with -r', desc: 'For anything more complex — custom headers, cookies, a JSON body, multiple parameters — building the right <code>--data</code> string by hand gets tedious. The <code>-r</code> flag instead loads a complete raw HTTP request (request line, headers, and body together) straight from a text file, and SQLmap tests every parameter it finds in it. The next module (Burp Suite) lets you save exactly this kind of file from its Proxy or Repeater with "Save item" — for now, you can write one by hand. It looks like this:', code: { lang: 'http', text: 'POST /login HTTP/1.1\nHost: shop.local\nContent-Type: application/json\nContent-Length: 45\n\n{"email":"test@shop.local","password":"test"}' } },
     { title: 'Run Non-Interactively with --batch', desc: 'By default SQLmap pauses and asks a yes/no question at several points (e.g., whether to test a particular technique). <code>--batch</code> tells it to always accept its own suggested default answer instead of waiting for you — essential once you start scripting SQLmap or running it unattended.', code: { lang: 'bash', text: 'sqlmap -r request.txt --batch' } },
     { title: 'Control Test Depth with --level and --risk', desc: '<code>--level</code> (1–5, default 1) controls how thoroughly SQLmap looks for injection points — higher levels also test cookies, the User-Agent, and Referer headers, not just the obvious GET/POST parameters. <code>--risk</code> (1–3, default 1) controls how aggressive the payloads themselves are — higher risk levels include OR-based payloads that can alter more rows than intended, and heavier time-based queries. Only raise <code>--risk</code> above 1 against a system you are explicitly authorised to test, or the built-in simulator.', code: { lang: 'bash', text: 'sqlmap -r request.txt --level=3 --risk=2 --batch' } },
     { title: 'Enumerate Databases, Tables, and Columns', desc: 'Once SQLmap confirms the injection point, walk the database structure step by step: <code>--dbs</code> lists every database on the server; <code>-D &lt;name&gt;</code> picks one to enumerate further; <code>-T &lt;name&gt;</code> (used with <code>-D</code>) picks a table and lists its columns with <code>--columns</code>; <code>-C col1,col2</code> narrows a later <code>--dump</code> to specific columns instead of the whole table.', code: { lang: 'bash', text: 'sqlmap -r request.txt --dbs\nsqlmap -r request.txt -D shopdb --tables\nsqlmap -r request.txt -D shopdb -T users --columns' } },
@@ -317,7 +317,7 @@ const MODULES = [
     { title: 'Open Burp\'s Built-in Browser', desc: 'Navigate to the <strong>Proxy</strong> tab and click <strong>"Open browser"</strong>. This opens a Chromium instance pre-configured to route all its traffic through Burp and to already trust Burp\'s CA certificate — no manual setup needed, which is why most people use it instead of their everyday browser.', code: null },
     { title: 'Or Point Your Own Browser at Burp', desc: 'If you\'d rather use your normal browser, Burp\'s proxy listener runs on <code>127.0.0.1:8080</code> by default — set that as your browser\'s HTTP and HTTPS proxy. HTTPS sites will then show certificate warnings until you trust Burp\'s CA certificate: with the proxy active, visit the special address <code>http://burp</code>, download the certificate, and import it into your browser\'s or OS trust store (in Firefox: Settings → Privacy & Security → Certificates → View Certificates → Import).', code: null },
     { title: 'Enable Intercept Mode', desc: 'In the <strong>Proxy → Intercept</strong> sub-tab, click the toggle so it reads <strong>"Intercept is on"</strong>. From this moment, every HTTP request from the browser you configured will be paused and shown to you before it leaves your machine.', code: null },
-    { title: 'Browse to Your Target', desc: 'With Intercept on, navigate to any site you own or are explicitly authorised to test. The page will appear to hang — that\'s expected, Burp is holding the request until you act on it. If you don\'t have a live target handy, skip straight to the <strong>Proxy Intercept Practice Lab</strong> below: it simulates this exact intercept → inspect → forward flow entirely offline.', code: null },
+    { title: 'Browse to Your Target', desc: 'With Intercept on, navigate to any site you own or are explicitly authorised to test. The page will appear to hang — that\'s expected, Burp is holding the request until you act on it. If you don\'t have a live target handy, launch the <strong>Broken Access Control Lab</strong> from Interactive Challenges below: it simulates this exact intercept → inspect → forward flow entirely offline.', code: null },
     { title: 'Inspect the Intercepted Request', desc: 'Switch back to the Burp window. You\'ll see the raw request in the Intercept panel. Study its structure — the request line (method, path, HTTP version), the <code>Host</code> header, <code>User-Agent</code>, any cookies, and the body on a POST.', code: { lang: 'http', text: 'GET / HTTP/1.1\nHost: shop.local\nUser-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)\nAccept: text/html,application/xhtml+xml\nAccept-Language: en-US,en;q=0.9\nConnection: keep-alive' } },
     { title: 'Forward and Observe the Response', desc: 'Click <strong>"Forward"</strong> to send the request on to the server. Click <strong>"Drop"</strong> instead if you want to cancel a request entirely without it ever reaching the server. Either way, check the <strong>HTTP history</strong> sub-tab afterwards to see the request and the server\'s response together — status code, headers, and body.<br><br><strong>Reading a history entry</strong>: the <strong>status line</strong> (e.g. <code>HTTP/1.1 401 Unauthorized</code>) tells you whether the server accepted the request; the response <strong>headers</strong> (e.g. <code>Content-Type</code>, any <code>Set-Cookie</code>) tell you what kind of body follows and whether a new session was issued; the <strong>body</strong> is the actual payload — an HTML page, or a JSON object like <code>{"error":"Invalid email or password"}</code> — and is what you compare between a forwarded-unmodified request and a tampered one to see whether your change actually had an effect.', code: null },
     { title: 'Modify a Request In-Flight: Reuse Your SQLi Payloads', desc: 'This is the core skill behind most web attacks: change a value in the raw editor before clicking Forward. Recall the authentication-bypass tautology from the SQLi module — try it here as a login body instead of a form field:', code: { lang: 'http', text: 'POST /login HTTP/1.1\nHost: shop.local\nContent-Type: application/json\n\n{"email":"admin@shop.local\'--","password":"anything"}' } },
@@ -326,7 +326,7 @@ const MODULES = [
     { title: 'Using Burp Repeater', desc: 'Find any request in your <strong>HTTP history</strong>, right-click, and choose <strong>"Send to Repeater"</strong>. Repeater lets you replay that exact request as many times as you like, tweaking one value at a time and instantly seeing the new response — without intercepting and re-submitting from the browser each time.', code: null },
     { title: 'Burp Intruder — and Community\'s Limits', desc: 'Repeater is for one request at a time; <strong>Intruder</strong> automates testing many payloads against positions you mark with <code>§</code> in a request (for example, fuzzing a parameter with a wordlist). Community Edition deliberately throttles Intruder\'s attack speed and has no Scanner (automated vulnerability scanning) and no way to save a project to disk — those are Burp Suite Professional/Enterprise features. For a real password-guessing attack at speed, a dedicated tool like Hydra (the next module) is the better fit.', code: null },
     { title: 'Common Mistakes', desc: '<strong>1)</strong> Leaving Intercept on while browsing normally — every single request, including images and scripts, pauses and waits for you, which makes ordinary browsing painful. Toggle it off when you\'re not actively testing.<br><br><strong>2)</strong> Forgetting to import and trust Burp\'s CA certificate when using your own browser instead of Burp\'s built-in one — HTTPS sites throw certificate warnings or refuse to load entirely.<br><br><strong>3)</strong> Treating "I can send any header or value through Burp" as proof of a vulnerability — the client can always send anything; the vulnerability only exists if the <em>server</em> actually trusts it, so always check the response.<br><br><strong>4)</strong> Expecting Intruder to run at full speed in Community Edition — the throttling is intentional, not a bug.', code: null },
-    { title: 'Try It — Proxy Intercept Practice Lab and the Standalone Burp Lab', desc: 'Scroll down to the <strong>Proxy Intercept Practice Lab</strong> below this tutorial: submit the simulated login form, then edit the intercepted request before clicking Forward. The lab recognises a SQLi-style break-out in the body, an <code>admin@</code> email, a JSON <code>"price"</code> value at or below zero, and an <code>X-Forwarded-For: 127.0.0.1</code> header — each produces its own simulated server response. Further down the Interactive Challenges list, launch the standalone <strong>Burp Suite Lab</strong> for a fuller intercept walkthrough, plus the dedicated <strong>Price Tampering</strong>, <strong>Cookie Manipulation</strong>, and <strong>Header Manipulation</strong> labs for each logic flaw above. All run entirely offline.', code: null },
+    { title: 'Try It — The Burp Labs', desc: 'In <strong>Interactive Challenges</strong> below, launch any of the four labs. Each opens in its own window with a target site, a simulated Burp Proxy and a step-by-step guide: the <strong>Broken Access Control Lab</strong> (flip an <code>isAdmin</code> flag in a login request), <strong>Price Tampering</strong> (change a JSON <code>"price"</code>), <strong>Cookie Manipulation</strong> (change a <code>role</code> cookie) and <strong>Header Manipulation</strong> (add <code>X-Forwarded-For: 127.0.0.1</code>). All run entirely offline.', code: null },
     { title: 'Legal Use Only', desc: 'Only intercept and modify traffic for sites and applications you <strong>own</strong> or are <strong>explicitly authorised</strong> to test — or the built-in labs above. Intercepting and tampering with someone else\'s traffic without permission is illegal, even if nothing is ultimately broken.', code: null }
   ],
 
@@ -966,7 +966,7 @@ function renderModule(mod) {
         { flag: 'requiresHeaderManipulation',  fn: 'openHeaderManipulationLab', label: 'Launch Header Manipulation Lab' },
         { flag: 'requiresCookieManipulation',  fn: 'openCookieManipulationLab', label: 'Launch Cookie Manipulation Lab' },
         { flag: 'requiresPriceTampering',      fn: 'openPriceTamperingLab',     label: 'Launch Price Tampering Lab' },
-        { flag: 'requiresBurpLab',             fn: 'openBurpLab',               label: 'Launch Burp Suite Lab' },
+        { flag: 'requiresBurpLab',             fn: 'openBurpLab',               label: 'Launch Broken Access Control Lab' },
       ];
 
       function resolveLabButton(key, tut) {
@@ -1206,103 +1206,6 @@ Ready. Type 'hydra' for usage help.</div>
         if (payloadInput) payloadInput.value = '';
         resultEl.style.display = 'none';
         frame.srcdoc = "<html><body style='font-family:Arial,sans-serif;padding:20px;background:#f8f8f8;'><h3 style='color:#333;'>🛍️ VulnShop — Product Search</h3><div style='background:#fff;border:1px solid #ddd;padding:10px;border-radius:4px;'><input type='text' placeholder='Search products...' style='width:80%;padding:6px;border:1px solid #ccc;border-radius:3px;'> <button style='padding:6px 14px;background:#e74c3c;color:#fff;border:none;border-radius:3px;cursor:pointer;'>Search</button></div><p style='color:#777;font-size:13px;margin-top:10px;'>Showing results for: <span id='search-result'>(nothing yet)</span></p></body></html>";
-      });
-    }, 100);
-  }
-
-  // ── Burp Suite Interceptor Practice ─────────────────────────────────────────
-  if (mod.id === 'burp-proxy') {
-    const burpLabHtml = `
-      <div class="section-card fade-in fade-in-delay-6" id="burpLabSection">
-        <div class="section-header">
-          <div class="section-icon concept">${LI.shield}</div>
-          <h3 class="section-title">Proxy Intercept Practice Lab</h3>
-        </div>
-        <div class="section-body">
-          <p>Practice intercepting and modifying HTTP requests in this built-in simulator. Fill in the login form below and click Submit — the request is intercepted and shown beside the form. Modify the payload and forward it to see the result.</p>
-          <div class="sim-grid-2">
-            <!-- Simulated Login Page -->
-            <div class="sim-panel">
-              <div class="sim-panel-bar">
-                <div class="sim-dots"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-                <span>http://shop.local/login</span>
-              </div>
-              <div class="sim-panel-body">
-                <h4>Login</h4>
-                <input type="email" id="burpLabEmail" class="sim-field" value="user@shop.local">
-                <input type="password" id="burpLabPass" class="sim-field" value="mypassword">
-                <button id="burpLabSubmit" class="btn btn-primary">Submit (Intercept ON)</button>
-              </div>
-            </div>
-            <!-- Intercepted Request Display -->
-            <div class="sim-stack">
-              <div class="sim-label">intercepted request</div>
-              <textarea id="burpLabIntercepted" class="sim-field" rows="8" spellcheck="false">— Submit the form to intercept a request —</textarea>
-              <div class="sim-row">
-                <button id="burpLabForward" class="btn btn-secondary is-fill">▶ Forward</button>
-                <button id="burpLabDrop" class="btn btn-danger is-fill">✕ Drop</button>
-              </div>
-              <div id="burpLabResponse" class="sim-result is-mono" style="display:none;"></div>
-            </div>
-          </div>
-          <div class="sim-tip">
-            <strong>Try it:</strong> After intercepting, change the email to <code>admin@shop.local'--</code> and click Forward. This simulates SQL Injection via Burp!
-          </div>
-        </div>
-      </div>
-    `;
-    const challengesSection = document.getElementById('interactiveChallengesSection');
-    if (challengesSection) {
-      challengesSection.style.display = 'block';
-      challengesSection.insertAdjacentHTML('afterend', burpLabHtml);
-    } else {
-      document.getElementById('contentArea').insertAdjacentHTML('beforeend', burpLabHtml);
-    }
-    setTimeout(() => {
-      const submitBtn = document.getElementById('burpLabSubmit');
-      const emailIn = document.getElementById('burpLabEmail');
-      const passIn = document.getElementById('burpLabPass');
-      const interceptedArea = document.getElementById('burpLabIntercepted');
-      const forwardBtn = document.getElementById('burpLabForward');
-      const dropBtn = document.getElementById('burpLabDrop');
-      const responseEl = document.getElementById('burpLabResponse');
-
-      if (submitBtn) submitBtn.addEventListener('click', () => {
-        const email = emailIn ? emailIn.value : 'user@shop.local';
-        const pass = passIn ? passIn.value : 'mypassword';
-        const raw = `POST /login HTTP/1.1\nHost: shop.local\nContent-Type: application/json\nContent-Length: ${JSON.stringify({email,password:pass}).length}\nUser-Agent: Mozilla/5.0 (Windows NT 10.0)\nCookie: token=abc123xyz\n\n${JSON.stringify({email, password: pass}, null, 2)}`;
-        if (interceptedArea) interceptedArea.value = raw;
-        if (responseEl) responseEl.style.display = 'none';
-        submitBtn.textContent = 'Request Intercepted!';
-        submitBtn.classList.add('is-intercepted');
-        setTimeout(() => { submitBtn.textContent = 'Submit (Intercept ON)'; submitBtn.classList.remove('is-intercepted'); }, 3000);
-      });
-
-      if (forwardBtn) forwardBtn.addEventListener('click', () => {
-        const req = interceptedArea ? interceptedArea.value : '';
-        const isSQLi = /['"-]{1,2}(--|#|;|or\s+1=1|union\s+select)/i.test(req);
-        const isAdminEmail = /admin@/i.test(req);
-        const priceMatch = req.match(/"price"\s*:\s*(-?\d+(?:\.\d+)?)/i);
-        const isPriceTamper = priceMatch && parseFloat(priceMatch[1]) <= 0;
-        const isXff = /^x-forwarded-for\s*:\s*127\.0\.0\.1\s*$/im.test(req);
-        responseEl.style.display = 'block';
-        if (isPriceTamper || isXff) {
-          responseEl.dataset.state = 'danger';
-          responseEl.innerHTML = isPriceTamper
-            ? '<strong>HTTP/1.1 200 OK</strong><br>{ "order": "confirmed", "charged": ' + escapeHtml(priceMatch[1]) + ' }<br><br><em>The server trusted the client-supplied price.</em>'
-            : '<strong>HTTP/1.1 200 OK</strong><br>{ "access": "granted", "ip_seen": "127.0.0.1" }<br><br><em>The server trusted the spoofed X-Forwarded-For header.</em>';
-        } else if (isSQLi || isAdminEmail) {
-          responseEl.dataset.state = 'danger';
-          responseEl.innerHTML = '<strong>HTTP/1.1 200 OK</strong><br>{ "authentication": { "token": "eyJhbGciOiJSUzI1NiJ9...", "umail": "admin@shop.local" } }<br><br><em>SQLi payload or admin account bypass accepted! You\'re in as admin.</em>';
-        } else {
-          responseEl.dataset.state = 'success';
-          responseEl.innerHTML = '<strong>HTTP/1.1 401 Unauthorized</strong><br>{ "error": "Invalid email or password" }<br><br>Request forwarded normally. Try modifying the email with a SQLi payload!';
-        }
-      });
-
-      if (dropBtn) dropBtn.addEventListener('click', () => {
-        if (interceptedArea) interceptedArea.value = '— Request dropped. Submit again to intercept —';
-        if (responseEl) responseEl.style.display = 'none';
       });
     }, 100);
   }
@@ -1667,7 +1570,7 @@ function startTutorial(tutorialKey) {
 
   // Auto-scroll to integrated simulator section if available
   setTimeout(() => {
-    const SECTION_IDS = { 'burp-proxy': 'burpLabSection', 'net-analyst': 'packetLabSection' };
+    const SECTION_IDS = { 'net-analyst': 'packetLabSection' };
     const simSec = document.getElementById(SECTION_IDS[tut.module] || '') ||
                    document.getElementById(tut.module + 'LabSection') || 
                    document.getElementById(tut.module + 'TerminalSection') ||

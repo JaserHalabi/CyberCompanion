@@ -35,7 +35,7 @@ function registerIpcHandlers() {
 
   // ── Standalone Lab Windows ──────────────────────────────────────────────────
   const LAB_WINDOWS = {
-    'lab:openBurpLab':               ['burp-lab.html',                'Burp Suite Lab — CyberCompanion'],
+    'lab:openBurpLab':               ['burp-lab.html',                'Broken Access Control Lab — CyberCompanion'],
     'lab:openPriceTamperingLab':     ['price-tampering-lab.html',     'Price Tampering Lab — CyberCompanion'],
     'lab:openCookieManipulationLab': ['cookie-manipulation-lab.html', 'Cookie Manipulation Lab — CyberCompanion'],
     'lab:openHeaderManipulationLab': ['header-manipulation-lab.html', 'Header Manipulation Lab — CyberCompanion'],
