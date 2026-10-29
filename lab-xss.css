@@ -1,0 +1,43 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   XSS labs — shared pieces on top of lab-shell.css
+   A Chrome DevTools panel docked under the browser shows where the input lands
+   in the HTML, and page dialogs look like Chrome's own alert().
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ─── DevTools dock ─── */
+.devtools { flex-shrink: 0; display: flex; flex-direction: column; background: #fff; border-top: 1px solid #cbcdd1; color: #1f1f1f; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; }
+.dt-head { display: flex; align-items: stretch; height: 28px; padding: 0 6px; background: #f1f3f4; border: 0; border-bottom: 1px solid #dadce0; font: inherit; text-align: left; cursor: pointer; user-select: none; }
+.dt-head:hover { background: #e8eaed; }
+.dt-tab { display: flex; align-items: center; padding: 0 10px; color: #474747; border-bottom: 2px solid transparent; }
+.dt-tab.on { color: #1765cc; border-bottom-color: #1765cc; }
+.dt-path { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: 10px; color: #474747; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dt-pill { padding: 1px 7px; border-radius: 9px; background: #fef7e0; color: #7a5300; font-size: 11.5px; }
+.dt-chev { display: flex; align-items: center; margin-left: auto; padding-left: 10px; color: #5f6368; }
+.dt-body { display: none; height: 200px; overflow: auto; font: 12px/18px 'JetBrains Mono', Consolas, monospace; font-variant-ligatures: none; user-select: text; }
+.devtools.open .dt-body { display: flex; }
+.dt-body .gutter { min-height: 100%; height: max-content; overflow: visible; }
+.dt-body pre { flex: 1; padding: 6px 10px; font: inherit; white-space: pre; }
+
+/* Chrome view-source colours */
+.vs-tg { color: #881280; }
+.vs-an { color: #994500; }
+.vs-av { color: #1a1aa6; }
+.vs-cm { color: #236e25; }
+.vs-js { color: #5f6368; }
+mark.vs-inj { background: #fde293; color: inherit; border-radius: 2px; }
+mark.vs-inj.safe { background: #ceead6; }
+
+/* ─── Page dialog (alert / confirm / prompt) ─── */
+.xd-scrim { position: absolute; inset: 0; z-index: 60; background: rgba(0, 0, 0, .04); }
+.xd { position: absolute; top: 12px; left: 50%; z-index: 61; width: min(448px, calc(100% - 24px)); transform: translateX(-50%); padding: 22px 24px 18px; background: #fff; border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, .28); font-family: 'Segoe UI', system-ui, sans-serif; color: #1f1f1f; }
+.xd-host { font-size: 15px; font-weight: 600; margin-bottom: 14px; overflow-wrap: anywhere; }
+.xd-msg { font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+.xd-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.xd-btns button { height: 32px; min-width: 64px; padding: 0 16px; border-radius: 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.xd-ok { border: 0; background: #0b57d0; color: #fff; }
+.xd-ok:hover { background: #0a4cb6; }
+.xd-cancel { border: 1px solid #747775; background: #fff; color: #0b57d0; }
+.xd input { width: 100%; height: 32px; margin-top: 12px; padding: 0 8px; border: 1px solid #747775; border-radius: 4px; font: inherit; }
+
+/* Editable address bar (DOM lab) */
+.br-url-input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: #202124; outline: none; }

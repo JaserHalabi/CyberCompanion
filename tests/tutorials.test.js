@@ -18,7 +18,8 @@ function loadModuleIds() {
 }
 const MODULE_IDS = loadModuleIds();
 
-const LAB_FLAGS = ['requiresSQLiLab', 'requiresHeaderManipulation', 'requiresCookieManipulation',
+const LAB_FLAGS = ['requiresSQLiLab', 'requiresSQLiUnionLab', 'requiresXssReflectedLab', 'requiresXssStoredLab',
+  'requiresXssDomLab', 'requiresHeaderManipulation', 'requiresCookieManipulation',
   'requiresPriceTampering', 'requiresBurpLab'];
 
 test('tutorials.json: every tutorial is structurally valid and names a real module', () => {

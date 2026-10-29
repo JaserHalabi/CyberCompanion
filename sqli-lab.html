@@ -1,768 +1,357 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SQL Injection Lab — CyberCompanion</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <style>
-    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    :root{
-      --bg-deep:#080c14;--bg-card:#111827;--bg-panel:#0f1721;
-      --border:rgba(255,255,255,0.08);
-      --red:#ef4444;--red-dim:rgba(239,68,68,0.12);
-      --green:#22c55e;--amber:#f59e0b;--violet:#8b5cf6;--cyan:#5b8def;
-      --text:#e2e8f0;--text-muted:#64748b;--text-dim:#94a3b8;
-    }
-    html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;background:var(--bg-deep);color:var(--text)}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Injection Login Bypass Lab - CyberCompanion</title>
+<link rel="stylesheet" href="lab-shell.css">
+<link rel="stylesheet" href="lab-sqli.css">
+<style>
+/* ─── Northgate Freight staff portal (portal.northgate.local) ─── */
+.ng { min-height: 100%; display: flex; flex-direction: column; background: #eef1f4; color: #1c2b39; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; font-size: 13px; }
+.ng a { color: #1d5f99; text-decoration: none; }
+.ng a:hover { text-decoration: underline; }
+.ng-top { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 22px; background: #12395c; color: #fff; flex-shrink: 0; }
+.ng-mark { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 3px; background: #f2a900; color: #12395c; font-weight: 800; font-size: 14px; }
+.ng-name { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.ng-name small { margin-left: 6px; font-size: 12px; font-weight: 400; color: #a9c0d6; }
+.ng-top-right { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 12px; color: #c7d6e4; white-space: nowrap; }
+.ng-top-right a { color: #fff; }
+.ng-main { flex: 1; }
+.ng-foot { padding: 14px 22px; border-top: 1px solid #d6dde4; font-size: 12px; color: #536477; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 
-    /* ── Titlebar ── */
-    .titlebar{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 16px;
-      background:linear-gradient(90deg,#0d1117,#111827);border-bottom:1px solid var(--border);
-      user-select:none;-webkit-app-region:drag;flex-shrink:0}
-    .titlebar-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
-    .badge{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;
-      background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
-    .btn-close{width:28px;height:28px;border-radius:6px;border:none;background:rgba(255,255,255,.06);
-      color:var(--text-dim);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;
-      transition:all .2s;-webkit-app-region:no-drag}
-    .btn-close:hover{background:rgba(239,68,68,.2);color:#ef4444}
+/* Sign-in */
+.ng-login { display: flex; justify-content: center; padding: 48px 20px 32px; }
+.ng-card { width: 100%; max-width: 380px; background: #fff; border: 1px solid #d3dbe3; border-top: 3px solid #12395c; border-radius: 0; padding: 26px 28px 22px; }
+.ng-card h1 { font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+.ng-card .sub { color: #5a6b7d; margin-bottom: 20px; line-height: 1.45; }
+.ng-field { margin-bottom: 14px; }
+.ng-field label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 12.5px; }
+.ng-field input { width: 100%; height: 34px; padding: 0 9px; border: 1px solid #a9b5c1; border-radius: 2px; font: inherit; font-size: 13.5px; color: #1c2b39; background: #fff; outline: none; }
+.ng-field input:focus { border-color: #1d5f99; box-shadow: 0 0 0 2px rgba(29, 95, 153, .2); }
+.ng-row { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 16px; font-size: 12.5px; }
+.ng-row label { display: flex; align-items: center; gap: 6px; color: #3c4d5f; }
+.ng-btn { height: 34px; padding: 0 22px; border: 1px solid #0d2c48; border-radius: 2px; background: #12395c; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.ng-btn:hover { background: #0d2c48; }
+.ng-alert { display: none; margin-top: 14px; padding: 9px 11px; border: 1px solid; border-radius: 2px; font-size: 12.5px; line-height: 1.45; }
+.ng-alert.err { display: block; background: #fbeaea; border-color: #e7b9b9; color: #8d1f1f; }
+.ng-alert.db { display: block; background: #fff8e1; border-color: #e8d39a; color: #5c4600; }
+.ng-alert.db code { display: block; margin-top: 4px; font: 12px/1.45 Consolas, 'JetBrains Mono', monospace; word-break: break-all; }
+.ng-alert.ok { display: block; background: #e7f4ec; border-color: #b6dbc4; color: #1d5a37; }
+.ng-notice { max-width: 380px; margin: 0 auto 32px; padding: 0 20px; font-size: 12px; line-height: 1.5; color: #536477; }
 
-    /* ── Root layout ── */
-    .lab-root{display:flex;flex-direction:column;height:calc(100vh - 44px)}
-    .lab-main{display:flex;flex:1;overflow:hidden;min-height:0}
-
-    /* ── Scenario tab bar ── */
-    .scenario-bar{display:flex;align-items:center;background:#0d1117;
-      border-bottom:1px solid var(--border);padding:0 16px;flex-shrink:0;height:42px;gap:4px}
-    .s-tab{padding:0 16px;height:42px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;
-      color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap}
-    .s-tab:hover{color:var(--text-dim)}
-    .s-tab.active{color:#f87171;border-bottom-color:var(--red)}
-    .s-tab .tb{font-size:10px;padding:2px 6px;border-radius:3px;background:rgba(239,68,68,.1);color:#f87171}
-    .s-tab.active-b{color:#c084fc;border-bottom-color:var(--violet)}
-    .s-tab.active-b .tb{background:rgba(139,92,246,.1);color:#c084fc}
-    .debug-btn{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);
-      cursor:pointer;padding:5px 12px;border-radius:5px;border:1px solid var(--border);
-      background:rgba(255,255,255,.02);transition:all .2s;font-weight:600}
-    .debug-btn:hover{color:var(--text);background:rgba(255,255,255,.04)}
-    .debug-btn.on{color:var(--amber);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.05)}
-
-    /* ── Target panel ── */
-    .target-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
-    .t-chrome{display:flex;align-items:center;gap:8px;padding:8px 14px;height:38px;
-      background:var(--bg-card);border-bottom:1px solid var(--border);flex-shrink:0}
-    .cdot{width:8px;height:8px;border-radius:50%}
-    .cdot-r{background:#ff5f56}.cdot-a{background:#ffbd2e}.cdot-g{background:#27c93f}
-    .t-url{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:5px;
-      padding:3px 10px;font-size:12px;color:var(--text-dim);font-family:'JetBrains Mono',monospace}
-    .t-body{flex:1;overflow-y:auto;background:#0f172a}
-
-    /* ── Corp Login Portal ── */
-    .corp-nav{height:54px;background:#1e293b;border-bottom:1px solid rgba(255,255,255,.06);
-      display:flex;align-items:center;padding:0 24px}
-    .corp-logo{font-size:17px;font-weight:800;color:#f8fafc;letter-spacing:-.3px}
-    .corp-logo em{color:#ef4444;font-style:normal;font-weight:400;font-size:13px;margin-left:4px}
-    .corp-nav-status{margin-left:auto;font-size:12px;color:#64748b;font-family:'JetBrains Mono',monospace}
-
-    .login-wrap{display:flex;align-items:center;justify-content:center;min-height:calc(100% - 54px);padding:40px 20px}
-    .login-card{background:#1e293b;border:1px solid rgba(255,255,255,.07);border-radius:14px;
-      padding:36px;width:100%;max-width:420px;box-shadow:0 25px 50px rgba(0,0,0,.4);
-      transition:transform .15s ease}
-    .login-card h2{font-size:20px;font-weight:700;color:#f8fafc;margin-bottom:4px}
-    .login-card p{font-size:13px;color:#64748b;margin-bottom:28px}
-    .f-label{display:block;font-size:12px;font-weight:600;color:#94a3b8;margin-bottom:6px;letter-spacing:.3px}
-    .f-wrap{margin-bottom:16px}
-    .f-inp{width:100%;padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.1);
-      background:rgba(255,255,255,.05);color:#e2e8f0;font-size:14px;font-family:'JetBrains Mono',monospace;
-      outline:none;transition:all .2s}
-    .f-inp:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(239,68,68,.1)}
-    .f-inp.sqli{border-color:var(--amber)!important;box-shadow:0 0 0 3px rgba(245,158,11,.12)!important;
-      background:rgba(245,158,11,.04)!important}
-    .login-btn{width:100%;padding:11px;border-radius:8px;border:none;
-      background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;font-size:14px;
-      font-weight:700;cursor:pointer;transition:all .2s;margin-top:4px;letter-spacing:.3px}
-    .login-btn:hover{opacity:.9;transform:translateY(-1px)}
-    .f-msg{margin-top:14px;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:500;
-      text-align:center;display:none}
-    .f-msg.err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#fca5a5;display:block}
-    .f-msg.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:#86efac;display:block}
-    .f-msg.warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);color:#fcd34d;display:block}
-
-    /* Admin success ── */
-    .admin-panel{display:none;padding:32px 24px;animation:fadeIn .4s ease}
-    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-    .admin-title{font-size:22px;font-weight:800;color:#f8fafc;margin-bottom:4px}
-    .admin-sub{font-size:13px;color:#64748b;margin-bottom:20px}
-    .flag-box{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:#4ade80;
-      background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);padding:14px 22px;
-      border-radius:8px;box-shadow:0 0 24px rgba(34,197,94,.12);letter-spacing:.5px;display:inline-block}
-    .admin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
-    .a-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:14px}
-    .a-card h4{font-size:10px;color:#64748b;font-weight:600;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
-    .a-card p{font-size:16px;font-weight:700;color:#f8fafc}
-
-    /* ── Shop Search App ── */
-    .shop-nav{height:54px;background:#1e1b4b;border-bottom:1px solid rgba(255,255,255,.06);
-      display:flex;align-items:center;padding:0 24px}
-    .shop-logo{font-size:17px;font-weight:800;color:#f8fafc}
-    .shop-logo em{color:#a78bfa;font-style:normal}
-    .search-wrap{padding:28px 24px}
-    .search-head h2{font-size:20px;font-weight:700;color:#f8fafc;margin-bottom:4px}
-    .search-head p{font-size:13px;color:#64748b;margin-bottom:20px}
-    .search-row{display:flex;gap:10px;margin-bottom:20px}
-    .s-inp{flex:1;padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.1);
-      background:rgba(255,255,255,.05);color:#e2e8f0;font-size:13px;font-family:'JetBrains Mono',monospace;
-      outline:none;transition:all .2s}
-    .s-inp:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(139,92,246,.1)}
-    .s-inp.sqli{border-color:var(--amber)!important;box-shadow:0 0 0 3px rgba(245,158,11,.12)!important;
-      background:rgba(245,158,11,.04)!important}
-    .s-btn{padding:10px 22px;border-radius:8px;border:none;background:linear-gradient(135deg,#7c3aed,#6d28d9);
-      color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s}
-    .s-btn:hover{opacity:.9}
-    .results-box{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);border-radius:10px;overflow:hidden}
-    .r-table{width:100%;border-collapse:collapse;font-size:13px}
-    .r-table th{padding:10px 14px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;
-      letter-spacing:.5px;color:#64748b;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06)}
-    .r-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:#e2e8f0;
-      font-family:'JetBrains Mono',monospace;font-size:12px}
-    .r-table tr:hover td{background:rgba(255,255,255,.02)}
-    .r-table tr.injected td{color:#fbbf24;background:rgba(251,191,36,.04)}
-    .no-results{padding:40px;text-align:center;color:#374151;font-size:14px;font-family:'Inter',monospace}
-
-    /* ── SQL Debug Panel ── */
-    .debug-panel{background:#06090f;border-top:1px solid rgba(251,191,36,.2);flex-shrink:0;
-      max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .35s ease}
-    .debug-panel.open{max-height:210px;opacity:1}
-    .debug-inner{padding:14px 18px}
-    .debug-title-row{font-size:10px;font-weight:700;color:var(--amber);text-transform:uppercase;
-      letter-spacing:1.5px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
-    .debug-query{font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.7;white-space:pre-wrap;word-break:break-all}
-    .kw{color:#60a5fa}.str{color:#4ade80}.tbl{color:#c084fc}.cmt{color:#4b5563;font-style:italic}.op{color:#f87171}
-    .debug-eval{margin-top:10px;font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:8px}
-    .e-badge{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
-    .e-true{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
-    .e-false{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
-    .e-err{background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.3)}
-
-    /* ── Tutorial Panel ── */
-    .tut-panel{width:308px;flex-shrink:0;display:flex;flex-direction:column;
-      background:var(--bg-panel);border-left:1px solid var(--border)}
-    .tut-hdr{padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
-    .tut-hdr h3{font-size:13px;font-weight:700;color:var(--red);letter-spacing:.3px}
-    .tut-hdr p{font-size:11px;color:var(--text-muted);margin-top:2px}
-    .tut-sc-label{font-size:10px;font-weight:600;color:#64748b;text-transform:uppercase;
-      letter-spacing:1px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
-    .tut-prog{padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
-    .prog-track{height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden}
-    .prog-fill{height:100%;border-radius:2px;transition:width .5s ease;
-      background:linear-gradient(90deg,#ef4444,#f59e0b)}
-    .prog-lbl{display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:var(--text-muted)}
-    .tut-steps{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-    .t-step{padding:12px 14px;border-radius:8px;border:1px solid var(--border);
-      background:rgba(255,255,255,.02);transition:all .25s}
-    .t-step.active{background:var(--red-dim);border-color:rgba(239,68,68,.25);
-      box-shadow:0 0 16px rgba(239,68,68,.08)}
-    .t-step.done{background:rgba(34,197,94,.04);border-color:rgba(34,197,94,.15);opacity:.7}
-    .t-step.locked{opacity:.28;pointer-events:none}
-    .snum{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
-      border-radius:50%;font-size:11px;font-weight:700;margin-bottom:6px;
-      border:1.5px solid var(--border);color:var(--text-muted)}
-    .t-step.active .snum{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.1)}
-    .t-step.done .snum{border-color:var(--green);color:var(--green);background:rgba(34,197,94,.1)}
-    .s-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px}
-    .s-desc{font-size:11.5px;color:var(--text-muted);line-height:1.55}
-    .t-step.active .s-desc{color:var(--text-dim)}
-    .s-payload{margin-top:8px;padding:7px 10px;border-radius:5px;background:#080c14;
-      border:1px solid rgba(239,68,68,.2);font-family:'JetBrains Mono',monospace;font-size:11px;
-      color:#fbbf24;display:none;line-height:1.5;word-break:break-all}
-    .t-step.active .s-payload{display:block}
-    .s-action{margin-top:8px;padding:6px 10px;border-radius:5px;background:rgba(239,68,68,.06);
-      border:1px solid rgba(239,68,68,.2);font-size:11px;color:#f87171;font-weight:600;display:none}
-    .t-step.active .s-action{display:block}
-    .tut-explain{margin:0 14px 8px;padding:10px 12px;border-radius:6px;background:rgba(96,165,250,.05);
-      border:1px solid rgba(96,165,250,.15);font-size:11px;color:#93c5fd;line-height:1.6;
-      flex-shrink:0;display:none}
-    .tut-explain.show{display:block}
-    .tut-explain code{font-family:'JetBrains Mono',monospace;color:#fbbf24;font-size:10.5px}
-    .tut-hint{margin:0 14px 14px;padding:11px 12px;border-radius:7px;background:rgba(245,158,11,.05);
-      border:1px solid rgba(245,158,11,.2);font-size:12px;color:#fbbf24;line-height:1.55;
-      flex-shrink:0;display:none}
-    .tut-hint.show{display:block}
-    .tut-hint strong{display:block;margin-bottom:3px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;opacity:.7}
-    .tut-win{margin:14px;padding:16px;border-radius:10px;text-align:center;
-      background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);display:none;flex-shrink:0}
-    .tut-win.show{display:block}
-    .tut-win h4{font-size:14px;font-weight:700;color:#4ade80;margin-bottom:4px}
-    .tut-win p{font-size:12px;color:#86efac}
-    .tut-foot{padding:10px 14px;border-top:1px solid var(--border);flex-shrink:0;display:flex;gap:8px}
-    .btn-rst{flex:1;padding:7px;border-radius:6px;border:1px solid var(--border);
-      background:rgba(255,255,255,.03);color:var(--text-muted);font-size:11px;font-weight:600;
-      cursor:pointer;transition:all .2s}
-    .btn-rst:hover{background:rgba(255,255,255,.06);color:var(--text)}
-    .btn-next{flex:1;padding:7px;border-radius:6px;border:1px solid rgba(139,92,246,.3);
-      background:rgba(139,92,246,.08);color:#c084fc;font-size:11px;font-weight:600;
-      cursor:pointer;transition:all .2s;display:none}
-    .btn-next:hover{background:rgba(139,92,246,.15)}
-    .btn-next.show{display:block}
-
-    /* ── Shared ── */
-    ::-webkit-scrollbar{width:5px;height:5px}
-    ::-webkit-scrollbar-track{background:transparent}
-    ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
-    .toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
-      z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-    .toast{padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;
-      backdrop-filter:blur(12px);animation:su .3s ease;border:1px solid}
-    .toast.s{background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.3);color:#4ade80}
-    .toast.e{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.3);color:#f87171}
-    .toast.i{background:rgba(139,92,246,.1);border-color:rgba(139,92,246,.3);color:#c084fc}
-    .toast.w{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:#fbbf24}
-    @keyframes su{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-    @keyframes tpulse{0%,100%{box-shadow:0 0 0 2px rgba(239,68,68,.5)}50%{box-shadow:0 0 0 5px rgba(239,68,68,.15)}}
-    .tpulse{animation:tpulse 1.2s ease-in-out infinite!important;border-radius:8px}
-  </style>
+/* Signed-in dashboard */
+.ng-dash { display: none; min-height: 100%; }
+.ng-dash.show { display: flex; }
+.ng-side { width: 180px; flex-shrink: 0; padding: 14px 0; background: #fff; border-right: 1px solid #d6dde4; }
+.ng-side a { display: block; padding: 7px 18px; color: #2b3d50; }
+.ng-side a.on { background: #e6eef6; color: #12395c; font-weight: 600; box-shadow: inset 3px 0 #12395c; }
+.ng-side .grp { padding: 14px 18px 4px; font-size: 11.5px; font-weight: 600; color: #5f6f80; text-transform: uppercase; letter-spacing: .04em; }
+.ng-content { flex: 1; min-width: 0; padding: 20px 24px; }
+.ng-content h1 { font-size: 19px; font-weight: 600; margin-bottom: 2px; }
+.ng-content .sub { color: #5a6b7d; margin-bottom: 18px; }
+.ng-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.ng-tile { background: #fff; border: 1px solid #d6dde4; border-radius: 3px; padding: 12px 14px; }
+.ng-tile .k { font-size: 12px; color: #5a6b7d; }
+.ng-tile .v { margin-top: 4px; font-size: 22px; font-weight: 600; }
+.ng-tile .v small { font-size: 12px; font-weight: 400; color: #5a6b7d; }
+.ng-panel { background: #fff; border: 1px solid #d6dde4; border-radius: 3px; margin-bottom: 16px; }
+.ng-panel h2 { padding: 10px 14px; border-bottom: 1px solid #e3e8ed; font-size: 13.5px; font-weight: 600; }
+.ng-panel .body { padding: 12px 14px; line-height: 1.5; }
+.ng-secret { display: inline-block; margin-top: 6px; padding: 6px 10px; background: #f3f5f7; border: 1px solid #d6dde4; font: 12.5px Consolas, 'JetBrains Mono', monospace; user-select: all; }
+.ng-table { width: 100%; border-collapse: collapse; }
+.ng-table th { padding: 8px 14px; text-align: left; font-size: 12px; font-weight: 600; color: #5a6b7d; background: #f6f8fa; border-bottom: 1px solid #e3e8ed; }
+.ng-table td { padding: 8px 14px; border-bottom: 1px solid #eef1f4; }
+.ng-table tr:last-child td { border-bottom: 0; }
+.ng-role { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11.5px; background: #eef1f4; color: #3c4d5f; }
+.ng-role.admin { background: #fdf0d5; color: #7a5300; }
+</style>
 </head>
 <body>
-
-<!-- Titlebar -->
-<div class="titlebar">
-  <div class="titlebar-brand">
-    <span>🔴</span><span>CyberCompanion</span>
-    <span class="badge">SQL Injection Lab</span>
-  </div>
-  <button class="btn-close" onclick="window.close()">&#x2715;</button>
-</div>
-
-<div class="lab-root">
-  <!-- Scenario tabs -->
-  <div class="scenario-bar">
-    <div class="s-tab active" id="tabA" onclick="switchScenario('A')">
-      🔐 Scenario A <span class="tb">Auth Bypass</span>
-    </div>
-    <div class="s-tab" id="tabB" onclick="switchScenario('B')">
-      🔍 Scenario B <span class="tb">UNION Extraction</span>
-    </div>
-    <div class="debug-btn" id="debugBtn" onclick="toggleDebug()">
-      🗄 SQL Debug Panel
-    </div>
-  </div>
-
-  <div class="lab-main">
-    <!-- Target panel -->
-    <div class="target-panel">
-      <div class="t-chrome">
-        <div class="cdot cdot-r"></div>
-        <div class="cdot cdot-a"></div>
-        <div class="cdot cdot-g"></div>
-        <div class="t-url" id="tUrl">corpdb.local/login</div>
+<div class="lab-layout">
+  <div class="lab-col">
+    <div class="browser">
+      <div class="br-tabs">
+        <div class="br-tab active"><span class="br-favicon" style="background:#12395c">N</span><span class="br-tab-title" id="tabTitle">Sign in - Northgate Staff Portal</span><span class="br-tab-x">&times;</span></div>
+        <div class="br-newtab">+</div>
       </div>
-      <div class="t-body" id="tBody">
+      <div class="br-toolbar">
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8H3m4-4L3 8l4 4"/></svg></span>
+        <span class="br-btn dim"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v3h-3"/></svg></span>
+        <div class="br-omnibox">
+          <span class="br-sec warn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.5v3.2M8 11.4v.1"/></svg>Not secure</span>
+          <span class="br-sep"></span>
+          <span class="target-url" id="targetUrl">portal.northgate.local/login.php</span>
+        </div>
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.5" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="12.5" r="1.3"/></svg></span>
+      </div>
+      <div class="br-viewport">
+        <div class="target-body">
+          <div class="ng">
+            <header class="ng-top">
+              <span class="ng-mark">N</span>
+              <span class="ng-name">Northgate Freight<small>Staff Portal</small></span>
+              <span class="ng-top-right" id="topRight"><span>IT Service Desk: ext. 4400</span></span>
+            </header>
 
-        <!-- Scenario A: Login -->
-        <div id="scA">
-          <div class="corp-nav">
-            <div class="corp-logo">CorpDB<em>Internal Portal</em></div>
-            <div class="corp-nav-status" id="navStatus">v2.3.1 — Secure Login</div>
-          </div>
-          <div class="login-wrap" id="loginSection">
-            <div class="login-card" id="loginCard">
-              <h2>Administrator Login</h2>
-              <p>Enter your credentials to access the internal database portal.</p>
-              <div class="f-wrap">
-                <label class="f-label">Username</label>
-                <input class="f-inp" id="fUser" type="text" placeholder="Enter username..." autocomplete="off" oninput="onLoginInput()" onkeydown="if(event.key==='Enter')submitLogin()">
+            <main class="ng-main">
+              <div id="loginSection">
+                <div class="ng-login">
+                  <div class="ng-card">
+                    <h1>Sign in</h1>
+                    <p class="sub">Use your Northgate network username and password.</p>
+                    <div class="ng-field"><label for="fUser">Username</label><input id="fUser" type="text" autocomplete="off" oninput="onLoginInput()" onkeydown="if(event.key==='Enter')submitLogin()"></div>
+                    <div class="ng-field"><label for="fPass">Password</label><input id="fPass" type="password" autocomplete="off" oninput="onLoginInput()" onkeydown="if(event.key==='Enter')submitLogin()"></div>
+                    <div class="ng-row"><label><input type="checkbox"> Keep me signed in</label><a href="#" onclick="return false">Forgot password?</a></div>
+                    <button class="ng-btn" id="loginBtn" onclick="submitLogin()">Sign in</button>
+                    <div class="ng-alert" id="loginMsg"></div>
+                  </div>
+                </div>
+                <p class="ng-notice">This system is for authorised Northgate Freight staff only. Activity is logged and may be monitored. Contact the IT Service Desk if you are locked out.</p>
               </div>
-              <div class="f-wrap">
-                <label class="f-label">Password</label>
-                <input class="f-inp" id="fPass" type="password" placeholder="Enter password..." autocomplete="off" oninput="onLoginInput()" onkeydown="if(event.key==='Enter')submitLogin()">
+
+              <div class="ng-dash" id="adminPanel">
+                <nav class="ng-side">
+                  <a href="#" class="on" onclick="return false">Dashboard</a>
+                  <a href="#" onclick="return false">Shipments</a>
+                  <a href="#" onclick="return false">Depots</a>
+                  <a href="#" onclick="return false">Timesheets</a>
+                  <div class="grp">Administration</div>
+                  <a href="#" onclick="return false">Staff accounts</a>
+                  <a href="#" onclick="return false">System settings</a>
+                  <a href="#" onclick="return false">Audit log</a>
+                </nav>
+                <div class="ng-content">
+                  <h1>Dashboard</h1>
+                  <p class="sub">Signed in as <b>admin</b> (Administrator) &middot; Head office, Leeds</p>
+                  <div class="ng-tiles">
+                    <div class="ng-tile"><div class="k">Open shipments</div><div class="v">128</div></div>
+                    <div class="ng-tile"><div class="k">Delayed today</div><div class="v">7 <small>of 342</small></div></div>
+                    <div class="ng-tile"><div class="k">Depots online</div><div class="v">12 <small>/ 12</small></div></div>
+                  </div>
+                  <section class="ng-panel">
+                    <h2>Pinned note for administrators</h2>
+                    <div class="body">Integration key for the carrier booking API. Do not share outside IT.<br><span class="ng-secret" id="flagA">FLAG{sqli_auth_bypass_admin}</span></div>
+                  </section>
+                  <section class="ng-panel">
+                    <h2>Staff accounts</h2>
+                    <table class="ng-table">
+                      <thead><tr><th>ID</th><th>Username</th><th>Role</th><th>Last sign-in</th></tr></thead>
+                      <tbody>
+                        <tr><td>1</td><td>admin</td><td><span class="ng-role admin">Administrator</span></td><td>Just now</td></tr>
+                        <tr><td>2</td><td>alice</td><td><span class="ng-role">Staff</span></td><td>Today, 08:41</td></tr>
+                        <tr><td>3</td><td>bob</td><td><span class="ng-role">Staff</span></td><td>Yesterday, 17:02</td></tr>
+                        <tr><td>4</td><td>svc_acc</td><td><span class="ng-role">Service</span></td><td>Today, 03:00</td></tr>
+                      </tbody>
+                    </table>
+                  </section>
+                </div>
               </div>
-              <button class="login-btn" onclick="submitLogin()">Sign In</button>
-              <div class="f-msg" id="loginMsg"></div>
-            </div>
-          </div>
-          <div class="admin-panel" id="adminPanel">
-            <div class="admin-title">Welcome, Administrator 🔓</div>
-            <div class="admin-sub">SQL Injection bypass successful — authentication skipped entirely.</div>
-            <div class="flag-box">FLAG{sqli_auth_bypass_admin}</div>
-            <div class="admin-grid">
-              <div class="a-card"><h4>Auth Method</h4><p style="color:#f87171;font-size:14px">SQL Injection</p></div>
-              <div class="a-card"><h4>Password Used</h4><p style="color:#fbbf24;font-size:14px">None ✓</p></div>
-              <div class="a-card"><h4>Users in DB</h4><p>4</p></div>
-              <div class="a-card"><h4>Tables</h4><p>3</p></div>
-              <div class="a-card"><h4>Engine</h4><p style="font-size:14px">MySQL 5.7</p></div>
-              <div class="a-card"><h4>Status</h4><p style="color:#4ade80;font-size:14px">Compromised</p></div>
-            </div>
+            </main>
+            <footer class="ng-foot"><span>&copy; 2026 Northgate Freight Ltd</span><span>Acceptable use policy</span><span>Privacy</span><span>Portal v2.3.1</span></footer>
           </div>
         </div>
-
-        <!-- Scenario B: Search -->
-        <div id="scB" style="display:none">
-          <div class="shop-nav">
-            <div class="shop-logo">Shop<em>DB</em> &nbsp;Product Catalog</div>
-          </div>
-          <div class="search-wrap">
-            <div class="search-head">
-              <h2>Product Search</h2>
-              <p>Search our catalog of 10,000+ items</p>
-            </div>
-            <div class="search-row">
-              <input class="s-inp" id="sInput" type="text" placeholder="Search products..." autocomplete="off"
-                oninput="onSearchInput()" onkeydown="if(event.key==='Enter')submitSearch()">
-              <button class="s-btn" onclick="submitSearch()">Search</button>
-            </div>
-            <div class="results-box">
-              <table class="r-table">
-                <thead><tr id="rHead">
-                  <th>ID</th><th>Product Name</th><th>Price</th><th>Category</th>
-                </tr></thead>
-                <tbody id="rBody">
-                  <tr><td colspan="4" class="no-results">Enter a search term to find products</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-      </div><!-- /t-body -->
-
-      <!-- SQL Debug Panel -->
-      <div class="debug-panel" id="debugPanel">
-        <div class="debug-inner">
-          <div class="debug-title-row">🗄 Live SQL Query Engine</div>
-          <div class="debug-query" id="dQuery">
-            <span style="color:#374151;font-style:italic">-- Submit a form to see the generated SQL query --</span>
-          </div>
-          <div class="debug-eval" id="dEval" style="display:none">
-            Result: <span class="e-badge" id="eBadge"></span>
-            <span id="eNote" style="font-size:11px;color:#64748b"></span>
-          </div>
-        </div>
-      </div>
-    </div><!-- /target-panel -->
-
-    <!-- Tutorial panel -->
-    <div class="tut-panel">
-      <div class="tut-hdr">
-        <h3>SQL Injection Lab</h3>
-        <p>Manual input manipulation techniques</p>
-        <div class="tut-sc-label" id="scLabel">Scenario A · Authentication Bypass</div>
-      </div>
-      <div class="tut-prog">
-        <div class="prog-track"><div class="prog-fill" id="pFill" style="width:0%"></div></div>
-        <div class="prog-lbl"><span id="pLabel">Step 1 / 8</span><span id="pPct">0%</span></div>
-      </div>
-      <div class="tut-steps" id="tutSteps"></div>
-      <div class="tut-explain" id="tutExplain"></div>
-      <div class="tut-hint" id="tutHint"><strong>💡 Hint</strong><span id="hintTxt"></span></div>
-      <div class="tut-win" id="tutWin">
-        <div style="font-size:26px;margin-bottom:6px">🏆</div>
-        <h4>Lab Complete!</h4>
-        <p id="winMsg">You have mastered SQL injection!</p>
-      </div>
-      <div class="tut-foot">
-        <button class="btn-rst" onclick="resetLab()">↺ Restart</button>
-        <button class="btn-next" id="btnNext" onclick="goScenarioB()">Next: UNION Attack →</button>
       </div>
     </div>
+
+    <div class="qlog" id="qlog">
+      <button class="qlog-head" id="qlogHead" onclick="QueryLog.toggle()"><span class="tt">db01: MySQL query log</span><span class="path">tail -f /var/log/mysql/general.log</span><span class="chev" id="qlogChev"></span></button>
+      <div class="qlog-body" id="qlogBody"></div>
+    </div>
   </div>
+
+  <aside class="tutorial-panel">
+    <div class="tut-header">
+      <div class="tut-kicker">SQL Injection Lab 1 of 2</div>
+      <h2>Bypass a login form</h2>
+      <p>The staff portal builds its login query by pasting your input straight into SQL. Break it, then rewrite it so it lets you in without a password.</p>
+    </div>
+    <div class="tut-progress">
+      <div class="progress-label"><span id="progressLabel">Step 0 / 4</span><span id="progressPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="tut-steps" id="stepsContainer"></div>
+    <details class="tut-hint" id="hintBox"><summary>Hint</summary><span id="hintText"></span></details>
+    <div class="tut-success" id="successBanner">
+      <h3>Lab solved</h3>
+      <p>Your input became part of the SQL, so <code>OR '1'='1'</code> made the WHERE clause true and the server signed you in as the first user: admin. The fix is parameterised queries, which keep input as data. Next, try Lab 2: UNION Data Extraction.</p>
+    </div>
+    <div class="tut-footer"><button class="btn-reset" onclick="resetLab()">Restart lab</button></div>
+  </aside>
 </div>
-
-<div class="toasts" id="toasts"></div>
-
+<div class="toast-container" id="toastContainer"></div>
+<script src="lab-sqli.js"></script>
 <script>
 'use strict';
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
-// ════════════════════════════════════════
-// MockDatabaseEngine
-// ════════════════════════════════════════
-var DB = {
-  users: [
-    {id:1,username:'admin',  password:'Sup3rS3cr3t!', role:'administrator'},
-    {id:2,username:'alice',  password:'alice1234',    role:'user'},
-    {id:3,username:'bob',    password:'b0bpassw0rd',  role:'user'},
-    {id:4,username:'svc_acc',password:'svc_p@ss!',   role:'service'}
-  ],
-  products: [
-    {id:1, name:'Laptop Pro X',           price:'$1,299', category:'Electronics'},
-    {id:2, name:'Mechanical Keyboard',    price:'$149',   category:'Peripherals'},
-    {id:3, name:'4K Monitor 27"',         price:'$549',   category:'Electronics'},
-    {id:4, name:'USB-C Hub',              price:'$49',    category:'Accessories'},
-    {id:5, name:'Wireless Mouse',         price:'$79',    category:'Peripherals'},
-    {id:6, name:'SSD 1TB',               price:'$119',   category:'Storage'},
-    {id:7, name:'RAM 32GB DDR5',          price:'$199',   category:'Components'},
-    {id:8, name:'Webcam HD 1080p',        price:'$89',    category:'Peripherals'},
-    {id:9, name:'Network Switch 24-port', price:'$229',   category:'Networking'},
-    {id:10,name:'Security Dongle Pro',    price:'$500',   category:'Security'}
-  ],
-
-  evalLogin: function(u, p) {
-    var qs = "SELECT * FROM users\nWHERE username = '"+u+"'\n  AND password = '"+p+"';";
-    var sqliHit = /['";\-]|OR|UNION|SELECT|DROP|1=1|\/\*/i.test(u) || /['";\-]|OR|UNION|SELECT|DROP|1=1|\/\*/i.test(p);
-    // Unbalanced quote → SQL error
-    var qcount = ((u+p).match(/'/g)||[]).length;
-    var hasComment = /--/.test(u+p);
-    var hasUnion = /UNION/i.test(u+p);
-    if (qcount % 2 !== 0 && !hasComment && !hasUnion) {
-      return {ok:false,user:null,sqli:true,err:true,qs:qs};
-    }
-    // Bypass patterns: OR '1'='1  /  admin'--  /  ' OR 1=1
-    if (/'\s*(or|OR)\s*'?1'?\s*=\s*'?1|--|\bOR\b.*1\s*=\s*1/i.test(u) ||
-        /'\s*(or|OR)\s*'?1'?\s*=\s*'?1|--|\bOR\b.*1\s*=\s*1/i.test(p)) {
-      return {ok:true,user:DB.users[0],sqli:true,err:false,qs:qs};
-    }
-    // Normal lookup
-    for (var i=0;i<DB.users.length;i++) {
-      if (DB.users[i].username===u && DB.users[i].password===p)
-        return {ok:true,user:DB.users[i],sqli:false,err:false,qs:qs};
-    }
-    return {ok:false,user:null,sqli:sqliHit,err:false,qs:qs};
-  },
-
-  evalSearch: function(t) {
-    var qs = "SELECT id,name,price,category\nFROM products\nWHERE name LIKE '%"+t+"%';";
-    var sqliHit = /['";\-]|UNION|SELECT|DROP/i.test(t);
-    var qcount = (t.match(/'/g)||[]).length;
-    var hasComment = /--/.test(t);
-    var hasUnion = /UNION/i.test(t);
-    if (qcount % 2 !== 0 && !hasComment && !hasUnion)
-      return {rows:[],union:false,sqli:true,err:true,qs:qs};
-    if (/'\s*UNION\s+SELECT/i.test(t)) {
-      qs = "SELECT id,name,price,category\nFROM products\nWHERE name LIKE '%"+t+"%'\nUNION\nSELECT 1,username,password,role\nFROM users; --";
-      return {rows:DB.users.map(function(u){return{id:u.id,name:u.username,price:u.password,category:u.role,inj:true};}),union:true,sqli:true,err:false,qs:qs};
-    }
-    var low = t.toLowerCase();
-    var res = DB.products.filter(function(p){return p.name.toLowerCase().indexOf(low)!==-1||p.category.toLowerCase().indexOf(low)!==-1;});
-    return {rows:res,union:false,sqli:sqliHit,err:false,qs:qs};
-  }
-};
-
-// ════════════════════════════════════════
-// DebugQueryViewer
-// ════════════════════════════════════════
-function renderDebug(qs, result) {
-  var html = qs.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/\b(SELECT|FROM|WHERE|AND|OR|UNION|LIKE|NOT|IN|AS|LIMIT)\b/g,'<span class="kw">$1</span>')
-    .replace(/'([^']*)'/g,"<span class='str'>'$1'</span>")
-    .replace(/\b(users|products|orders)\b/g,'<span class="tbl">$1</span>')
-    .replace(/(--[^\n]*)/g,'<span class="cmt">$1</span>');
-  document.getElementById('dQuery').innerHTML = html;
-  var ev = document.getElementById('dEval');
-  ev.style.display = 'flex';
-  var badge = document.getElementById('eBadge');
-  var note  = document.getElementById('eNote');
-  if (result.err) {
-    badge.className='e-badge e-err'; badge.textContent='SQL ERROR';
-    note.textContent='Unbalanced quote — syntax error. Injection point confirmed!';
-  } else if (result.ok || result.union || (result.rows && result.rows.length)) {
-    badge.className='e-badge e-true';
-    badge.textContent='TRUE / '+(result.rows?result.rows.length:1)+' row(s)';
-    note.textContent=result.sqli?'⚠ SQLi payload accepted — injection successful!':'Normal query returned results.';
-  } else {
-    badge.className='e-badge e-false'; badge.textContent='FALSE / 0 rows';
-    note.textContent=result.sqli?'⚠ SQLi attempt detected — payload not effective yet':'No matching records.';
-  }
-  if (!debugOpen) openDebug();
-}
-
-// ════════════════════════════════════════
-// TutorialController
-// ════════════════════════════════════════
-var STEPS = [
-  {sc:'A',title:'Test Normal Credentials',
-   desc:'First, observe how the app behaves with valid-looking but wrong credentials.',
-   payload:'',action:'Type any username + wrong password, click Sign In',
-   explain:'The query: <code>WHERE username=\'you\' AND password=\'wrong\'</code> — both must be TRUE. They are not, so login fails.',
-   hint:'Try username: alice, password: wrongpassword',
-   check:function(){return F.triedNormal;}},
-  {sc:'A',title:"Inject a Single Quote ( ' )",
-   desc:"Add a single quote to the username field. This breaks the SQL string boundary and causes a syntax error — proof the input flows directly into the query.",
-   payload:"admin'",action:"Type   admin'   in the username field and submit",
-   explain:"Query becomes <code>WHERE username='admin'' AND...</code> — the extra <code>'</code> breaks the SQL parser, confirming injection is possible.",
-   hint:"Type exactly:  admin'  (with the trailing quote) in the Username box",
-   check:function(){return F.triedQuote;}},
-  {sc:'A',title:"Inject the OR Bypass Payload",
-   desc:"Inject a boolean condition that is always TRUE to short-circuit the password check entirely.",
-   payload:"admin' OR '1'='1",action:"Enter the payload in Username, leave Password empty",
-   explain:"Query becomes: <code>WHERE username='admin' OR '1'='1' AND password=''</code>. Since <code>'1'='1'</code> is always TRUE, the whole WHERE evaluates TRUE — password never checked.",
-   hint:"Username:  admin' OR '1'='1  — leave password blank",
-   check:function(){return F.bypassedLogin;}},
-  {sc:'A',title:'Capture the Admin Flag',
-   desc:'You are now authenticated as Administrator. Collect the flag from the admin dashboard.',
-   payload:'FLAG{sqli_auth_bypass_admin}',action:'Read the flag displayed on the admin panel',
-   explain:"The server executed your manipulated query and returned the admin row — no valid password was required. This is <code>Authentication Bypass</code> via SQL Injection (OWASP A03).",
-   hint:'The flag appears on the unlocked admin panel after successful bypass',
-   check:function(){return F.flagA;}},
-  {sc:'B',title:'Test a Normal Search',
-   desc:'Switch to Scenario B. Try a normal product search to understand how results look.',
-   payload:'laptop',action:"Type 'laptop' into the search bar and press Search",
-   explain:"The query: <code>SELECT id,name,price FROM products WHERE name LIKE '%laptop%'</code> returns only products. The <code>users</code> table is completely separate.",
-   hint:"Search for 'laptop' or 'keyboard' first",
-   check:function(){return F.triedSearch;}},
-  {sc:'B',title:"Break the Query with a Quote",
-   desc:"Inject a single quote to confirm this field is also vulnerable.",
-   payload:"'",action:"Type just  '  in the search bar and search",
-   explain:"The broken query <code>WHERE name LIKE '%'%'</code> causes a SQL syntax error — injection confirmed.",
-   hint:"Type just  '  (one single quote) in the search bar",
-   check:function(){return F.searchQuote;}},
-  {sc:'B',title:'Craft the UNION SELECT Payload',
-   desc:"Append a UNION SELECT to pull data from the hidden 'users' table directly into the results.",
-   payload:"' UNION SELECT 1, username, password FROM users --",
-   action:"Paste the full payload into the search bar and search",
-   explain:"<code>UNION SELECT</code> appends a second result set. The injected query pulls <code>username, password</code> from <code>users</code>. The <code>--</code> comments out the rest of the original query so it doesn't cause an error.",
-   hint:"Paste:   ' UNION SELECT 1, username, password FROM users --",
-   check:function(){return F.unionDone;}},
-  {sc:'B',title:'Extract the Secret Credentials',
-   desc:'The user table data is now rendered in the search results. Find the admin credentials.',
-   payload:'FLAG{sqli_union_data_exfil}',
-   action:'Read the admin password from the injected (yellow) rows in the table',
-   explain:"This is <code>In-Band SQLi</code> — sensitive data from a privileged table is returned directly in the app's own UI. No separate channel needed. Real attacks extract credit cards, hashes, and PII this way.",
-   hint:'Look for the admin row highlighted in yellow in the search results',
-   check:function(){return F.flagB;}}
+var USERS=[
+  {id:1,username:'admin',  password:'Sup3rS3cr3t!',role:'administrator'},
+  {id:2,username:'alice',  password:'alice1234',   role:'user'},
+  {id:3,username:'bob',    password:'b0bpassw0rd', role:'user'},
+  {id:4,username:'svc_acc',password:'svc_p@ss!',   role:'service'}
 ];
 
-var F = {triedNormal:false,triedQuote:false,bypassedLogin:false,flagA:false,triedSearch:false,searchQuote:false,unionDone:false,flagB:false};
-var step = 0;
-var sc = 'A';
-var debugOpen = false;
-var attempts = 0;
+function loginQuery(u,p){return "SELECT * FROM users WHERE username = '"+u+"' AND password = '"+p+"'";}
 
-function renderSteps() {
-  var c = document.getElementById('tutSteps');
-  c.innerHTML = '';
-  var offset = sc==='A' ? 0 : 4;
-  var scSteps = STEPS.filter(function(s){return s.sc===sc;});
-  scSteps.forEach(function(s,i) {
-    var gi = offset+i;
-    var cls = 't-step '+(gi===step?'active':gi<step?'done':'locked');
-    var div = document.createElement('div');
-    div.className = cls;
-    div.innerHTML =
-      '<div class="snum">'+(gi<step?'✓':(i+1))+'</div>'+
-      '<div class="s-title">'+s.title+'</div>'+
-      '<div class="s-desc">'+s.desc+'</div>'+
-      (s.payload?'<div class="s-payload">'+s.payload+'</div>':'')+
-      '<div class="s-action">'+s.action+'</div>';
-    c.appendChild(div);
-    if (gi===step) setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},80,div);
+function evalLogin(u,p){
+  var qs=loginQuery(u,p);
+  var sqli=/['";\-]|OR|UNION|SELECT|DROP|1=1|\/\*/i.test(u+p);
+  var qcount=((u+p).match(/'/g)||[]).length;
+  if(qcount%2!==0&&!/--/.test(u+p)&&!/UNION/i.test(u+p))return {ok:false,user:null,sqli:true,err:true,qs:qs};
+  var bypass=/'\s*(or|OR)\s*'?1'?\s*=\s*'?1|--|\bOR\b.*1\s*=\s*1/i;
+  if(bypass.test(u)||bypass.test(p))return {ok:true,user:USERS[0],sqli:true,err:false,qs:qs};
+  for(var i=0;i<USERS.length;i++){if(USERS[i].username===u&&USERS[i].password===p)return {ok:true,user:USERS[i],sqli:false,err:false,qs:qs};}
+  return {ok:false,user:null,sqli:sqli,err:false,qs:qs};
+}
+
+var STEPS=[
+  {title:'Try a normal failed login',
+   desc:'See how the portal reacts to ordinary wrong credentials before you inject anything.',
+   action:'Enter any username and a wrong password, then click Sign in.',
+   why:'The server runs <code>WHERE username=\'alice\' AND password=\'wrong\'</code>. Both parts must be true, so no row comes back and you get "Incorrect username or password".',
+   hint:'Username alice, password wrongpassword.',
+   check:function(){return F.triedNormal;}},
+  {title:'Break the query with a quote',
+   desc:'Add a single quote to the username. If the input goes straight into the SQL, the extra quote leaves an unclosed string and the database throws a syntax error.',
+   code:"admin'",
+   action:'Type the payload in Username and click Sign in.',
+   why:'The query becomes <code>WHERE username=\'admin\'\' AND ...</code>. A database error instead of a normal "wrong password" message proves your input is parsed as SQL.',
+   hint:"Type admin' (with the trailing quote) in the Username box. Open the MySQL query log under the browser to see the query.",
+   check:function(){return F.triedQuote;}},
+  {title:'Inject an always-true condition',
+   desc:'Close the username string yourself and add a condition that is always true, so the password check no longer decides the result.',
+   code:"admin' OR '1'='1",
+   action:'Enter the payload in Username, leave Password empty, click Sign in.',
+   why:'The query becomes <code>WHERE username=\'admin\' OR \'1\'=\'1\' AND password=\'\'</code>. AND binds first, but the <code>username=\'admin\'</code> side of the OR is already true, so the admin row comes back without a password.',
+   hint:"Username: admin' OR '1'='1 and leave the password blank.",
+   check:function(){return F.bypassedLogin;}},
+  {title:'Look around as admin',
+   desc:'You are signed in as the administrator. The dashboard shows data only staff should see, including a pinned integration key.',
+   action:'Find the key in the "Pinned note for administrators" panel.',
+   why:'This is authentication bypass via SQL injection (OWASP A03: Injection). The server trusted whatever row its broken query returned.',
+   hint:'It is the monospace value in the first panel on the dashboard.',
+   check:function(){return F.flagA;}}
+];
+
+var F={triedNormal:false,triedQuote:false,bypassedLogin:false,flagA:false};
+var currentStep=0;
+var stepsContainer=document.getElementById('stepsContainer');
+
+function renderSteps(){
+  stepsContainer.innerHTML='';
+  STEPS.forEach(function(s,idx){
+    var div=document.createElement('div');
+    div.className='tut-step '+(idx===currentStep?'active':idx<currentStep?'done':'locked');
+    div.innerHTML='<div class="step-num">'+(idx<currentStep?'✓':(idx+1))+'</div>'
+      +'<div class="step-title">'+s.title+'</div>'
+      +'<div class="step-desc">'+s.desc+'</div>'
+      +(s.code?'<div class="step-code">'+esc(s.code)+'</div>':'')
+      +'<div class="step-action">'+s.action+'</div>'
+      +'<div class="step-why">'+s.why+'</div>';
+    stepsContainer.appendChild(div);
+    if(idx===currentStep)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},100,div);
   });
-  var pct = Math.round((step/STEPS.length)*100);
-  document.getElementById('pFill').style.width = pct+'%';
-  document.getElementById('pLabel').textContent = 'Step '+(step+1)+' / '+STEPS.length;
-  document.getElementById('pPct').textContent   = pct+'%';
-  if (step < STEPS.length) {
-    var cs = STEPS[step];
-    document.getElementById('hintTxt').textContent = cs.hint;
-    document.getElementById('tutHint').classList.add('show');
-    document.getElementById('tutExplain').innerHTML = cs.explain;
-    document.getElementById('tutExplain').classList.add('show');
-  }
-  pulse();
+  var pct=Math.round((currentStep/STEPS.length)*100);
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent='Step '+currentStep+' / '+STEPS.length;
+  document.getElementById('progressPct').textContent=pct+'%';
+  var hintBox=document.getElementById('hintBox');
+  hintBox.open=false;
+  if(currentStep<STEPS.length){document.getElementById('hintText').textContent=STEPS[currentStep].hint;hintBox.classList.add('show');}
+  else hintBox.classList.remove('show');
+  highlightTarget();
 }
 
-function advance() {
-  if (step >= STEPS.length-1 && STEPS[step].check()) {
-    step = STEPS.length;
-    document.getElementById('tutWin').classList.add('show');
-    document.getElementById('winMsg').textContent = sc==='A'
-      ? 'Scenario A complete! Move to Scenario B for UNION attacks.'
-      : 'Both scenarios complete! You are an SQL Injection expert.';
-    document.getElementById('tutHint').classList.remove('show');
-    document.getElementById('tutExplain').classList.remove('show');
-    if (sc==='A') document.getElementById('btnNext').classList.add('show');
-    toast('Lab complete! 🏆','s'); return;
-  }
-  toast('Step '+(step+1)+' complete!','s');
-  step++;
+function checkStep(){
+  if(currentStep>=STEPS.length||!STEPS[currentStep].check())return;
+  currentStep++;
   renderSteps();
-}
-
-function checkStep() {
-  if (step >= STEPS.length) return;
-  if (STEPS[step].check()) advance();
-}
-
-function pulse() {
-  document.querySelectorAll('.tpulse').forEach(function(e){e.classList.remove('tpulse');});
-  var map={0:'#fUser',1:'#fUser',2:'#fUser',3:'#adminPanel',4:'#sInput',5:'#sInput',6:'#sInput',7:'#rBody'};
-  var el = document.querySelector(map[step]);
-  if (el) el.classList.add('tpulse');
-}
-
-// ════════════════════════════════════════
-// Scenario A: Login
-// ════════════════════════════════════════
-var SQLI_RE = /['";\-]|OR|UNION|SELECT|1=1/i;
-
-function onLoginInput() {
-  var u = document.getElementById('fUser').value;
-  var p = document.getElementById('fPass').value;
-  document.getElementById('fUser').className = 'f-inp'+(SQLI_RE.test(u)?' sqli':'');
-  document.getElementById('fPass').className = 'f-inp'+(SQLI_RE.test(p)?' sqli':'');
-  if (debugOpen) {
-    var qs = "SELECT * FROM users\nWHERE username = '"+u+"'\n  AND password = '"+p+"';";
-    renderDebug(qs,{ok:false,rows:[],sqli:false,err:false});
+  if(currentStep>=STEPS.length){
+    document.getElementById('successBanner').classList.add('show');
+    toast('Lab solved.','success');
   }
 }
 
-function submitLogin() {
-  var u = document.getElementById('fUser').value.trim();
-  var p = document.getElementById('fPass').value;
-  var msg = document.getElementById('loginMsg');
-  attempts++;
-  var r = DB.evalLogin(u,p);
-  renderDebug(r.qs,r);
+function highlightTarget(){
+  document.querySelectorAll('.tut-pulse').forEach(function(el){el.classList.remove('tut-pulse');});
+  var targets={0:'#fUser',1:'#fUser',2:'#fUser',3:'#flagA'};
+  var el=document.querySelector(targets[currentStep]);
+  if(el)el.classList.add('tut-pulse');
+}
 
-  if (r.err) {
-    msg.className='f-msg warn';
-    msg.textContent='SQL Error: syntax error near \'\'\' at line 2 — check your query.';
-    toast("SQL syntax error! Injection point confirmed.",'w');
-    F.triedQuote = true; setTimeout(checkStep,100); return;
+function onLoginInput(){
+  QueryLog.preview(loginQuery(document.getElementById('fUser').value,document.getElementById('fPass').value));
+}
+
+function submitLogin(){
+  var u=document.getElementById('fUser').value.trim();
+  var p=document.getElementById('fPass').value;
+  var msg=document.getElementById('loginMsg');
+  var r=evalLogin(u,p);
+
+  if(r.err){
+    var e=QueryLog.syntaxError(r.qs);
+    QueryLog.record(r.qs,{res:'ERROR 1064 (42000): '+e,cls:'err'});
+    msg.className='ng-alert db';
+    msg.innerHTML='Database error. Please try again later.<code>'+esc(e)+'</code>';
+    F.triedQuote=true;setTimeout(checkStep,100);return;
   }
-  if (r.ok) {
-    if (r.sqli) {
-      F.bypassedLogin = true;
+  if(r.ok){
+    QueryLog.record(r.qs,{res:'1 row in set (0.00 sec)',cls:'ok'});
+    if(r.sqli){
+      F.bypassedLogin=true;
+      msg.className='ng-alert ok';msg.textContent='Signing you in…';
       setTimeout(function(){
-        F.flagA = true;
-        document.getElementById('loginSection').style.display = 'none';
-        document.getElementById('adminPanel').style.display   = 'block';
-        document.getElementById('navStatus').textContent = 'Welcome, Administrator 🔓';
-        msg.className='f-msg ok'; msg.textContent='SQL Injection bypass successful!';
-        toast('Admin access granted via SQLi!','s');
+        document.getElementById('loginSection').style.display='none';
+        document.getElementById('adminPanel').classList.add('show');
+        document.getElementById('targetUrl').textContent='portal.northgate.local/dashboard.php';
+        document.getElementById('tabTitle').textContent='Dashboard - Northgate Staff Portal';
+        document.getElementById('topRight').innerHTML='<span>admin</span><a href="#" onclick="return false">Sign out</a>';
         checkStep();
-      },300);
-    } else {
-      msg.className='f-msg ok'; msg.textContent='Login successful. Welcome, '+r.user.username+'.';
+        setTimeout(function(){F.flagA=true;checkStep();},1800);
+      },500);
+    }else{
+      msg.className='ng-alert ok';msg.textContent='Welcome back, '+r.user.username+'.';
     }
-  } else {
-    if (!F.triedNormal && attempts>=1) { F.triedNormal=true; setTimeout(checkStep,100); }
-    msg.className='f-msg err'; msg.textContent='Invalid username or password. Access denied.';
-    var card = document.getElementById('loginCard');
-    card.style.transform='translateX(-5px)';
-    setTimeout(function(){card.style.transform='translateX(5px)';},80);
-    setTimeout(function(){card.style.transform='none';},160);
+  }else{
+    QueryLog.record(r.qs,{res:'Empty set (0.00 sec)',cls:''});
+    if(!F.triedNormal){F.triedNormal=true;setTimeout(checkStep,100);}
+    msg.className='ng-alert err';msg.textContent='Incorrect username or password.';
   }
   setTimeout(checkStep,200);
 }
 
-// ════════════════════════════════════════
-// Scenario B: Search
-// ════════════════════════════════════════
-function onSearchInput() {
-  var t = document.getElementById('sInput').value;
-  document.getElementById('sInput').className = 's-inp'+(SQLI_RE.test(t)?' sqli':'');
-  if (debugOpen) {
-    var qs = "SELECT id,name,price,category\nFROM products\nWHERE name LIKE '%"+t+"%';";
-    renderDebug(qs,{ok:false,rows:[],sqli:false,err:false});
-  }
-}
-
-function submitSearch() {
-  var t = document.getElementById('sInput').value.trim();
-  var r = DB.evalSearch(t);
-  renderDebug(r.qs,r);
-  var tbody = document.getElementById('rBody');
-  var thead = document.getElementById('rHead');
-
-  if (r.err) {
-    tbody.innerHTML = '<tr><td colspan="4" style="color:#f87171;padding:20px;font-family:\'JetBrains Mono\',monospace;font-size:12px">SQL Error: syntax error near \'%'+esc(t)+'%\' — unbalanced string literal.</td></tr>';
-    toast("SQL error triggered!",'w');
-    F.searchQuote=true; setTimeout(checkStep,100); return;
-  }
-
-  if (r.union) {
-    F.unionDone = true;
-    thead.innerHTML = '<th>ID</th><th style="color:#fbbf24">⚠ username (INJECTED)</th><th style="color:#fbbf24">⚠ password (INJECTED)</th><th style="color:#fbbf24">⚠ role (INJECTED)</th>';
-    tbody.innerHTML = r.rows.map(function(row){
-      return '<tr class="'+(row.inj?'injected':'')+'"><td>'+row.id+'</td><td>'+row.name+'</td><td>'+row.price+'</td><td>'+row.category+'</td></tr>';
-    }).join('');
-    toast('UNION injection successful! User table extracted!','s');
-    setTimeout(function(){F.flagB=true; checkStep();},600);
-    return;
-  }
-
-  thead.innerHTML = '<th>ID</th><th>Product Name</th><th>Price</th><th>Category</th>';
-  if (!r.rows.length) {
-    tbody.innerHTML = '<tr><td colspan="4" class="no-results">No products found for "'+esc(t)+'"</td></tr>';
-  } else {
-    if (!F.triedSearch) { F.triedSearch=true; setTimeout(checkStep,100); }
-    tbody.innerHTML = r.rows.map(function(p){
-      return '<tr><td>'+p.id+'</td><td>'+p.name+'</td><td>'+p.price+'</td><td>'+p.category+'</td></tr>';
-    }).join('');
-  }
-  setTimeout(checkStep,100);
-}
-
-// ════════════════════════════════════════
-// UI helpers
-// ════════════════════════════════════════
-function switchScenario(s) {
-  sc = s;
-  document.getElementById('scA').style.display = s==='A'?'block':'none';
-  document.getElementById('scB').style.display = s==='B'?'block':'none';
-  document.getElementById('tabA').className = 's-tab'+(s==='A'?' active':'');
-  document.getElementById('tabB').className = 's-tab'+(s==='B'?' active-b':'');
-  document.getElementById('tUrl').textContent = s==='A'?'corpdb.local/login':'shopdb.local/catalog';
-  document.getElementById('scLabel').textContent = s==='A'?'Scenario A · Authentication Bypass':'Scenario B · UNION Extraction';
-  document.getElementById('dQuery').innerHTML = '<span style="color:#374151;font-style:italic">-- Submit a form to see the SQL query --</span>';
-  document.getElementById('dEval').style.display = 'none';
-  renderSteps();
-}
-
-function openDebug() {
-  debugOpen = true;
-  document.getElementById('debugPanel').classList.add('open');
-  document.getElementById('debugBtn').classList.add('on');
-}
-function toggleDebug() {
-  debugOpen = !debugOpen;
-  document.getElementById('debugPanel').className = 'debug-panel'+(debugOpen?' open':'');
-  document.getElementById('debugBtn').className   = 'debug-btn'+(debugOpen?' on':'');
-}
-
-function goScenarioB() {
-  if (step < 4) step = 4;
-  switchScenario('B');
-  document.getElementById('btnNext').classList.remove('show');
-  document.getElementById('tutWin').classList.remove('show');
-}
-
-function resetLab() {
-  step=0; sc='A'; debugOpen=false; attempts=0;
+function resetLab(){
+  currentStep=0;
   Object.keys(F).forEach(function(k){F[k]=false;});
-  document.getElementById('loginSection').style.display = 'flex';
-  document.getElementById('adminPanel').style.display   = 'none';
-  document.getElementById('loginMsg').className         = 'f-msg';
-  document.getElementById('fUser').value = '';
-  document.getElementById('fPass').value = '';
-  document.getElementById('fUser').className = 'f-inp';
-  document.getElementById('fPass').className = 'f-inp';
-  document.getElementById('sInput').value = '';
-  document.getElementById('sInput').className = 's-inp';
-  document.getElementById('rBody').innerHTML = '<tr><td colspan="4" class="no-results">Enter a search term to find products</td></tr>';
-  document.getElementById('rHead').innerHTML = '<th>ID</th><th>Product Name</th><th>Price</th><th>Category</th>';
-  document.getElementById('tutWin').classList.remove('show');
-  document.getElementById('btnNext').classList.remove('show');
-  document.getElementById('debugPanel').classList.remove('open');
-  document.getElementById('debugBtn').classList.remove('on');
-  document.getElementById('dQuery').innerHTML = '<span style="color:#374151;font-style:italic">-- Submit a form to see the generated SQL query --</span>';
-  document.getElementById('dEval').style.display = 'none';
-  document.getElementById('navStatus').textContent = 'v2.3.1 — Secure Login';
-  switchScenario('A');
-  toast('Lab restarted.','i');
+  document.getElementById('loginSection').style.display='';
+  document.getElementById('adminPanel').classList.remove('show');
+  document.getElementById('loginMsg').className='ng-alert';
+  document.getElementById('fUser').value='';
+  document.getElementById('fPass').value='';
+  document.getElementById('targetUrl').textContent='portal.northgate.local/login.php';
+  document.getElementById('tabTitle').textContent='Sign in - Northgate Staff Portal';
+  document.getElementById('topRight').innerHTML='<span>IT Service Desk: ext. 4400</span>';
+  document.getElementById('successBanner').classList.remove('show');
+  QueryLog.clear();
+  onLoginInput();
+  renderSteps();
+  toast('Lab restarted.','info');
 }
 
-function toast(msg, type) {
-  var el = document.createElement('div');
-  el.className = 'toast '+type; el.textContent = msg;
-  document.getElementById('toasts').appendChild(el);
+function toast(msg,type){
+  var el=document.createElement('div');
+  el.className='toast '+(type||'info');
+  el.textContent=msg;
+  document.getElementById('toastContainer').appendChild(el);
   setTimeout(function(){el.remove();},3500);
 }
 
-// Boot
-setInterval(checkStep, 700);
+setInterval(checkStep,700);
 renderSteps();
+onLoginInput();
 </script>
 </body>
 </html>

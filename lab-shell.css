@@ -18,6 +18,10 @@ button { font: inherit; }
 
 .lab-layout { display: flex; height: 100vh; overflow: hidden; }
 
+/* Labs without Burp stack the browser over a docked tool panel in one column */
+.lab-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lab-col .browser { min-height: 0; }
+
 /* ─── Browser (Burp's embedded Chromium) ─────────────────────────────────────── */
 .browser { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; }
 .br-tabs { display: flex; align-items: flex-end; gap: 2px; height: 36px; padding: 0 8px; background: #dee1e6; flex-shrink: 0; user-select: none; }
@@ -138,6 +142,9 @@ button { font: inherit; }
 .tut-step.active .step-code { display: block; margin-top: 8px; padding: 7px 9px; background: #07090a; border: 1px solid #1f2925; font: 11.5px/1.5 'JetBrains Mono', monospace; color: #e6e9e4; white-space: pre-wrap; word-break: break-all; }
 .tut-step.active .step-action { display: block; margin-top: 8px; font-size: 12px; line-height: 1.45; color: #5fd68c; }
 .tut-step.active .step-action::before { content: '→ '; }
+.step-why { display: none; }
+.tut-step.active .step-why { display: block; margin-top: 8px; padding-left: 9px; border-left: 2px solid #26302b; font-size: 12px; line-height: 1.55; color: #a6b0a9; }
+.tut-step.active .step-why code { font: 11.5px 'JetBrains Mono', monospace; color: #e6e9e4; }
 .tut-hint { display: none; margin: 0 18px 12px; border-top: 1px solid #1f2925; padding-top: 10px; font-size: 12.5px; line-height: 1.5; color: #c3cbc5; flex-shrink: 0; }
 .tut-hint.show { display: block; }
 .tut-hint summary { cursor: pointer; list-style: none; font: 500 11px/1 'JetBrains Mono', monospace; color: #87928b; }

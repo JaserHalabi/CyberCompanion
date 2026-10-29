@@ -1,4 +1,22 @@
 {
+  "xss-reflected-lab": {
+    "name": "XSS Lab: Reflected XSS in a Search Page",
+    "module": "xss",
+    "description": "A news site echoes your search term into its results heading. Inject HTML, run a script and read the visitor's session cookie.",
+    "requiresXssReflectedLab": true
+  },
+  "xss-stored-lab": {
+    "name": "XSS Lab: Stored XSS in Comments",
+    "module": "xss",
+    "description": "Get past a recipe site's script-tag filter with an image onerror payload that runs for every visitor who opens the page.",
+    "requiresXssStoredLab": true
+  },
+  "xss-dom-lab": {
+    "name": "XSS Lab: DOM-based XSS from the URL",
+    "module": "xss",
+    "description": "A wishlist app writes the URL fragment into the page with innerHTML. See why script tags stay inert and event handlers do not.",
+    "requiresXssDomLab": true
+  },
   "xss-search": {
     "name": "Reflected XSS: Basic Injection",
     "module": "xss",
@@ -481,10 +499,16 @@
     "requiresHeaderManipulation": true
   },
   "sqli-basics": {
-    "name": "SQL Injection Basics",
+    "name": "SQL Injection: Login Bypass",
     "module": "sqli",
-    "description": "Master Authentication Bypass and UNION-based data extraction via hands-on SQLi labs with a live SQL debug panel.",
+    "description": "Break a staff portal's login query with a quote, then sign in as admin without a password using an always-true condition.",
     "requiresSQLiLab": true
+  },
+  "sqli-union": {
+    "name": "SQL Injection: UNION Data Extraction",
+    "module": "sqli",
+    "description": "Count a shop search query's columns with ORDER BY, then use UNION SELECT to pull usernames and passwords into the search results.",
+    "requiresSQLiUnionLab": true
   },
   "burp-lab-intercept": {
     "name": "Broken Access Control: Tamper with a Login Request",

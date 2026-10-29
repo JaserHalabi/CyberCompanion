@@ -24,6 +24,18 @@ contextBridge.exposeInMainWorld('labAPI', {
   /** Open the Header Manipulation Lab window */
   openHeaderManipulationLab: () => ipcRenderer.invoke('lab:openHeaderManipulationLab'),
 
-  /** Open the SQL Injection Lab window */
-  openSQLiLab: () => ipcRenderer.invoke('lab:openSQLiLab')
+  /** Open the SQL Injection login bypass lab window */
+  openSQLiLab: () => ipcRenderer.invoke('lab:openSQLiLab'),
+
+  /** Open the SQL Injection UNION extraction lab window */
+  openSQLiUnionLab: () => ipcRenderer.invoke('lab:openSQLiUnionLab'),
+
+  /** Open the reflected XSS lab window */
+  openXssReflectedLab: () => ipcRenderer.invoke('lab:openXssReflectedLab'),
+
+  /** Open the stored XSS lab window */
+  openXssStoredLab: () => ipcRenderer.invoke('lab:openXssStoredLab'),
+
+  /** Open the DOM-based XSS lab window */
+  openXssDomLab: () => ipcRenderer.invoke('lab:openXssDomLab')
 });

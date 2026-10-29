@@ -962,7 +962,11 @@ function renderModule(mod) {
 
       // ── Lab button lookup table — add new labs here, never touch the template ──
       const LAB_BTN_MAP = [
-        { flag: 'requiresSQLiLab',            fn: 'openSQLiLab',               label: 'Launch SQLi Lab' },
+        { flag: 'requiresSQLiLab',            fn: 'openSQLiLab',               label: 'Launch Login Bypass Lab' },
+        { flag: 'requiresSQLiUnionLab',       fn: 'openSQLiUnionLab',          label: 'Launch UNION Extraction Lab' },
+        { flag: 'requiresXssReflectedLab',     fn: 'openXssReflectedLab',       label: 'Launch Reflected XSS Lab' },
+        { flag: 'requiresXssStoredLab',        fn: 'openXssStoredLab',          label: 'Launch Stored XSS Lab' },
+        { flag: 'requiresXssDomLab',           fn: 'openXssDomLab',             label: 'Launch DOM-based XSS Lab' },
         { flag: 'requiresHeaderManipulation',  fn: 'openHeaderManipulationLab', label: 'Launch Header Manipulation Lab' },
         { flag: 'requiresCookieManipulation',  fn: 'openCookieManipulationLab', label: 'Launch Cookie Manipulation Lab' },
         { flag: 'requiresPriceTampering',      fn: 'openPriceTamperingLab',     label: 'Launch Price Tampering Lab' },
@@ -1561,6 +1565,22 @@ function startTutorial(tutorialKey) {
   }
   if (tut.requiresSQLiLab) {
     if (window.labAPI && window.labAPI.openSQLiLab) window.labAPI.openSQLiLab();
+    return;
+  }
+  if (tut.requiresSQLiUnionLab) {
+    if (window.labAPI && window.labAPI.openSQLiUnionLab) window.labAPI.openSQLiUnionLab();
+    return;
+  }
+  if (tut.requiresXssReflectedLab) {
+    if (window.labAPI && window.labAPI.openXssReflectedLab) window.labAPI.openXssReflectedLab();
+    return;
+  }
+  if (tut.requiresXssStoredLab) {
+    if (window.labAPI && window.labAPI.openXssStoredLab) window.labAPI.openXssStoredLab();
+    return;
+  }
+  if (tut.requiresXssDomLab) {
+    if (window.labAPI && window.labAPI.openXssDomLab) window.labAPI.openXssDomLab();
     return;
   }
 

@@ -39,7 +39,11 @@ function registerIpcHandlers() {
     'lab:openPriceTamperingLab':     ['price-tampering-lab.html',     'Price Tampering Lab — CyberCompanion'],
     'lab:openCookieManipulationLab': ['cookie-manipulation-lab.html', 'Cookie Manipulation Lab — CyberCompanion'],
     'lab:openHeaderManipulationLab': ['header-manipulation-lab.html', 'Header Manipulation Lab — CyberCompanion'],
-    'lab:openSQLiLab':               ['sqli-lab.html',                'SQL Injection Lab — CyberCompanion']
+    'lab:openSQLiLab':               ['sqli-lab.html',                'SQL Injection Login Bypass Lab — CyberCompanion'],
+    'lab:openSQLiUnionLab':          ['sqli-union-lab.html',          'SQL Injection UNION Extraction Lab — CyberCompanion'],
+    'lab:openXssReflectedLab':       ['xss-reflected-lab.html',      'Reflected XSS Lab — CyberCompanion'],
+    'lab:openXssStoredLab':          ['xss-stored-lab.html',         'Stored XSS Lab — CyberCompanion'],
+    'lab:openXssDomLab':             ['xss-dom-lab.html',            'DOM-based XSS Lab — CyberCompanion']
   };
   Object.entries(LAB_WINDOWS).forEach(([channel, [file, title]]) => {
     ipcMain.handle(channel, () => openLabWindow(file, title));

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reflected XSS Lab - CyberCompanion</title>
+<link rel="stylesheet" href="lab-shell.css">
+<link rel="stylesheet" href="lab-xss.css">
+<style>
+/* ─── Harbor Gazette (news.harborgazette.local) ─── */
+.hg { min-height: 100%; display: flex; flex-direction: column; background: #fbfaf7; color: #1a1a1a; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; }
+.hg a { color: inherit; text-decoration: none; }
+.hg a:hover { text-decoration: underline; }
+.hg-top { display: flex; align-items: center; gap: 16px; padding: 8px 24px; border-bottom: 1px solid #e4e1da; font-size: 12.5px; color: #4a4a4a; }
+.hg-top .sub { margin-left: auto; padding: 4px 12px; border-radius: 3px; background: #0f3b5f; color: #fff; font-weight: 600; }
+.hg-mast { display: flex; align-items: center; gap: 24px; padding: 18px 24px 14px; }
+.hg-logo { font: 700 30px/1 Georgia, 'Times New Roman', serif; letter-spacing: -.5px; white-space: nowrap; }
+.hg-search { margin-left: auto; display: flex; width: 300px; max-width: 45%; height: 34px; border: 1px solid #b9b5ac; border-radius: 3px; background: #fff; }
+.hg-search input { flex: 1; min-width: 0; padding: 0 10px; border: 0; background: transparent; font: inherit; font-size: 13.5px; outline: none; }
+.hg-search button { padding: 0 14px; border: 0; border-left: 1px solid #b9b5ac; background: #f2f0eb; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.hg-search button:hover { background: #e8e5de; }
+.hg-nav { display: flex; gap: 22px; padding: 10px 24px; border-top: 3px solid #1a1a1a; border-bottom: 1px solid #1a1a1a; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.hg-main { flex: 1; padding: 22px 24px 30px; }
+.hg-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #b3261e; }
+.hg-date { font-size: 12px; color: #595959; }
+
+/* Front page */
+.hg-front { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px; }
+.hg-lead .art { aspect-ratio: 16 / 8; margin-bottom: 12px; border-radius: 2px; background: linear-gradient(180deg, #9fb7c9 0%, #c9d6de 55%, #6f8797 56%, #4f6675 100%); }
+.hg-lead h2 { margin: 6px 0 8px; font: 700 26px/1.2 Georgia, serif; }
+.hg-lead p { color: #3a3a3a; line-height: 1.55; }
+.hg-side article { padding: 12px 0; border-bottom: 1px solid #e4e1da; }
+.hg-side article:first-child { padding-top: 0; }
+.hg-side h3 { margin: 4px 0; font: 700 17px/1.3 Georgia, serif; }
+
+/* Search page */
+.hg-sp { display: none; max-width: 760px; }
+.hg-sp.show { display: block; }
+.hg-sp h1 { margin-bottom: 4px; font: 700 26px/1.25 Georgia, serif; overflow-wrap: anywhere; }
+.hg-count { margin-bottom: 18px; color: #595959; }
+.hg-result { padding: 14px 0; border-top: 1px solid #e4e1da; }
+.hg-result h3 { margin: 4px 0; font: 700 18px/1.3 Georgia, serif; }
+.hg-result p { color: #3a3a3a; line-height: 1.5; }
+.hg-none { padding: 16px 0; border-top: 1px solid #e4e1da; line-height: 1.6; color: #3a3a3a; }
+.hg-foot { padding: 16px 24px; border-top: 1px solid #e4e1da; font-size: 12.5px; color: #4a4a4a; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+</style>
+</head>
+<body>
+<div class="lab-layout">
+  <div class="lab-col">
+    <div class="browser">
+      <div class="br-tabs">
+        <div class="br-tab active"><span class="br-favicon" style="background:#1a1a1a;font-family:Georgia,serif">H</span><span class="br-tab-title" id="tabTitle">Harbor Gazette | Local news</span><span class="br-tab-x">&times;</span></div>
+        <div class="br-newtab">+</div>
+      </div>
+      <div class="br-toolbar">
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8H3m4-4L3 8l4 4"/></svg></span>
+        <span class="br-btn dim"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v3h-3"/></svg></span>
+        <div class="br-omnibox">
+          <span class="br-sec warn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.5v3.2M8 11.4v.1"/></svg>Not secure</span>
+          <span class="br-sep"></span>
+          <span class="target-url" id="targetUrl">news.harborgazette.local/</span>
+        </div>
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.5" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="12.5" r="1.3"/></svg></span>
+      </div>
+      <div class="br-viewport">
+        <div class="target-body">
+          <div class="hg">
+            <div class="hg-top"><span id="today"></span><span>Bayport 11&deg;C, light rain</span><a href="#" class="sub">Subscribe</a></div>
+            <header class="hg-mast">
+              <a href="#" class="hg-logo" onclick="showHome();return false">Harbor Gazette</a>
+              <div class="hg-search">
+                <input id="sInput" type="search" placeholder="Search the Gazette" autocomplete="off" oninput="onSearchInput()" onkeydown="if(event.key==='Enter')submitSearch()">
+                <button onclick="submitSearch()">Search</button>
+              </div>
+            </header>
+            <nav class="hg-nav"><a href="#">News</a><a href="#">Business</a><a href="#">Sport</a><a href="#">Opinion</a><a href="#">Weather</a><a href="#">Puzzles</a><a href="#">Obituaries</a></nav>
+
+            <main class="hg-main">
+              <div class="hg-front" id="front">
+                <article class="hg-lead">
+                  <div class="art"></div>
+                  <div class="hg-kicker">News</div>
+                  <h2>Harbor bridge repairs to close east lane until March</h2>
+                  <p>Drivers crossing into Bayport should expect delays of up to twenty minutes at peak times while engineers replace the bridge's expansion joints, the council said on Tuesday.</p>
+                </article>
+                <div class="hg-side" id="side"></div>
+              </div>
+              <div class="hg-sp" id="searchPage">
+                <h1 id="resultsHead"></h1>
+                <p class="hg-count" id="resultsCount"></p>
+                <div id="resultsList"></div>
+              </div>
+            </main>
+            <footer class="hg-foot"><span>&copy; 2026 Harbor Gazette Ltd</span><span>Contact the newsroom</span><span>Corrections</span><span>Privacy</span><span>Terms</span></footer>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="devtools" id="devtools">
+      <button class="dt-head" onclick="DevTools.toggle()"><span class="dt-tab">Elements</span><span class="dt-tab">Console</span><span class="dt-tab">Sources</span><span class="dt-tab on">Network</span><span class="dt-path" id="dtPath"></span><span class="dt-chev" id="dtChev"></span></button>
+      <div class="dt-body" id="dtBody"></div>
+    </div>
+  </div>
+
+  <aside class="tutorial-panel">
+    <div class="tut-header">
+      <div class="tut-kicker">XSS Lab 1 of 3</div>
+      <h2>Reflected XSS in a search page</h2>
+      <p>The Gazette repeats your search term back in the results heading. Find out whether it goes into the HTML as text or as markup, then make it run a script.</p>
+    </div>
+    <div class="tut-progress">
+      <div class="progress-label"><span id="progressLabel">Step 0 / 4</span><span id="progressPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="tut-steps" id="stepsContainer"></div>
+    <details class="tut-hint" id="hintBox"><summary>Hint</summary><span id="hintText"></span></details>
+    <div class="tut-success" id="successBanner">
+      <h3>Lab solved</h3>
+      <p>The search term was copied into the heading without HTML encoding, so your <code>&lt;script&gt;</code> became part of the page. Encoding output (<code>&lt;</code> as <code>&amp;lt;</code>), the way the search box already does, fixes it. <code>HttpOnly</code> cookies and a Content Security Policy limit the damage.</p>
+    </div>
+    <div class="tut-footer"><button class="btn-reset" onclick="resetLab()">Restart lab</button></div>
+  </aside>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="lab-xss.js"></script>
+<script>
+'use strict';
+var esc=XssLab.esc;
+var HOST='news.harborgazette.local';
+XssLab.env.host=HOST;
+XssLab.env.cookie='hg_session=7f3c9a1e52b84d06; hg_consent=1';
+
+var ARTICLES=[
+  {s:'News',     slug:'harbor-bridge-repairs', t:'Harbor bridge repairs to close east lane until March', p:'Drivers should expect delays of up to twenty minutes at peak times while engineers replace the expansion joints.', d:'29 Oct 2026'},
+  {s:'Business', slug:'fish-market-reopens',   t:'Fish market reopens after storm damage', p:'Traders are back on the quay six weeks after the September storm tore the roof off the main hall.', d:'28 Oct 2026'},
+  {s:'News',     slug:'ferry-timetable',       t:'Council approves new ferry timetable for summer', p:'Crossings to Gull Island will run every 40 minutes from May, with a late boat on Fridays.', d:'27 Oct 2026'},
+  {s:'Sport',    slug:'hawks-opener',          t:'Harbor Hawks win season opener 3-1', p:'Two goals in the final ten minutes gave the Hawks a winning start in front of a home crowd of 2,400.', d:'26 Oct 2026'},
+  {s:'Opinion',  slug:'waterfront-benches',    t:'The waterfront needs more than new benches', p:'The regeneration plan spends heavily on seating and lighting but says little about housing for the people who work here.', d:'25 Oct 2026'},
+  {s:'Weather',  slug:'fog-warning',           t:'Fog warning for the harbor this weekend', p:'Visibility could drop below 200 metres on Saturday morning; ferry operators expect some cancellations.', d:'24 Oct 2026'}
+];
+
+function search(q){
+  var l=q.toLowerCase().trim();
+  if(!l)return [];
+  return ARTICLES.filter(function(a){return (a.t+' '+a.p+' '+a.s).toLowerCase().indexOf(l)!==-1;});
+}
+
+/* The HTML the server sends back. The developer encoded the title and the search box
+   value but pasted the raw term into the heading. */
+function responseHtml(q){
+  var r=search(q);
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="en">',
+    '<head>',
+    '  <meta charset="utf-8">',
+    '  <title>Search: '+esc(q)+' | Harbor Gazette</title>',
+    '  <link rel="stylesheet" href="/static/site.css">',
+    '</head>',
+    '<body>',
+    '  <main class="search">',
+    '    <form action="/search" method="get">',
+    '      <input type="search" name="q" value="'+esc(q)+'">',
+    '      <button>Search</button>',
+    '    </form>',
+    '    <h1>Results for "'+q+'"</h1>',
+    '    <p class="count">'+r.length+' article'+(r.length===1?'':'s')+'</p>'
+  ].concat(r.map(function(a){return '    <article><a href="/'+a.s.toLowerCase()+'/'+a.slug+'">'+a.t+'</a></article>';})).concat([
+    '  </main>',
+    '  <script src="/static/analytics.js"><\/script>',
+    '</body>',
+    '</html>'
+  ]).join('\n');
+}
+
+function urlFor(q){return HOST+'/search?q='+encodeURIComponent(q).replace(/%20/g,'+');}
+
+function showResponse(q,preview){
+  DevTools.show({tab:'Network',path:(preview?'search?q=…':'search?q='+q.slice(0,40))+'  ›  Response',src:responseHtml(q),needles:[[q,''],[esc(q)!==q?esc(q):'','safe']],preview:preview});
+}
+
+var STEPS=[
+  {title:'Search for something normal',
+   desc:'Use the search box in the masthead and look at how the results page repeats your term.',
+   code:'harbor',
+   action:'Search for harbor.',
+   why:'The term shows up twice in the response below: in the search box and in the heading. Highlighted yellow is where it lands as-is.',
+   hint:'Type harbor in the search box at the top right and press Enter.',
+   check:function(){return F.searched;}},
+  {title:'Check whether HTML gets through',
+   desc:'Search for a term wrapped in a harmless HTML tag. If the heading shows it underlined, the page is treating your input as markup.',
+   code:'<u>harbor</u>',
+   action:'Search for the payload and look at the heading.',
+   why:'In the response the search box has <code>&amp;lt;u&amp;gt;</code> (encoded, shown green) but the heading has a real <code>&lt;u&gt;</code> tag. Anything you can put there, the browser will parse.',
+   hint:'Type <u>harbor</u> exactly, including the angle brackets.',
+   check:function(){return F.html;}},
+  {title:'Run a script',
+   desc:'Now put a script tag in the heading instead. A dialog proves your JavaScript is running inside the Gazette\'s page.',
+   code:'<script>alert(1)<\/script>',
+   action:'Search for the payload.',
+   why:'The browser cannot tell your script from the site\'s own: it arrived in the same response. That is reflected XSS.',
+   hint:'Type <script>alert(1)<\/script> into the search box and press Enter, then click OK on the dialog.',
+   check:function(){return F.alert;}},
+  {title:'Read the visitor\'s cookies',
+   desc:'Real attacks go after data. Show the session cookie the page can read.',
+   code:'<script>alert(document.cookie)<\/script>',
+   action:'Search for the payload.',
+   why:'A real attacker would send the cookie to their own server, for example with <code>fetch</code>, and spread the link from the address bar so victims run it. An <code>HttpOnly</code> cookie could not be read this way.',
+   hint:'Same as before, but with document.cookie inside alert( ).',
+   check:function(){return F.cookie;}}
+];
+
+var F={searched:false,html:false,alert:false,cookie:false};
+var currentStep=0;
+
+XssLab.onRun(function(code,calls){
+  if(calls.length)F.alert=true;
+  if(calls.some(function(c){return c.msg.indexOf('hg_session')!==-1;}))F.cookie=true;
+  setTimeout(checkStep,100);
+});
+
+function renderSteps(){
+  var c=document.getElementById('stepsContainer');
+  c.innerHTML='';
+  STEPS.forEach(function(s,idx){
+    var div=document.createElement('div');
+    div.className='tut-step '+(idx===currentStep?'active':idx<currentStep?'done':'locked');
+    div.innerHTML='<div class="step-num">'+(idx<currentStep?'✓':(idx+1))+'</div>'
+      +'<div class="step-title">'+s.title+'</div>'
+      +'<div class="step-desc">'+s.desc+'</div>'
+      +(s.code?'<div class="step-code">'+esc(s.code)+'</div>':'')
+      +'<div class="step-action">'+s.action+'</div>'
+      +'<div class="step-why">'+s.why+'</div>';
+    c.appendChild(div);
+    if(idx===currentStep)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},100,div);
+  });
+  var pct=Math.round((currentStep/STEPS.length)*100);
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent='Step '+currentStep+' / '+STEPS.length;
+  document.getElementById('progressPct').textContent=pct+'%';
+  var hintBox=document.getElementById('hintBox');
+  hintBox.open=false;
+  if(currentStep<STEPS.length){document.getElementById('hintText').textContent=STEPS[currentStep].hint;hintBox.classList.add('show');}
+  else hintBox.classList.remove('show');
+  document.querySelectorAll('.tut-pulse').forEach(function(el){el.classList.remove('tut-pulse');});
+  if(currentStep<STEPS.length)document.getElementById('sInput').classList.add('tut-pulse');
+}
+
+function checkStep(){
+  if(currentStep>=STEPS.length||!STEPS[currentStep].check())return;
+  currentStep++;
+  renderSteps();
+  if(currentStep>=STEPS.length){
+    document.getElementById('successBanner').classList.add('show');
+    toast('Lab solved.','success');
+  }
+}
+
+function renderSide(){
+  document.getElementById('side').innerHTML=ARTICLES.slice(1,5).map(function(a){
+    return '<article><div class="hg-kicker">'+a.s+'</div><h3><a href="#">'+esc(a.t)+'</a></h3><div class="hg-date">'+a.d+'</div></article>';
+  }).join('');
+}
+
+function showHome(){
+  document.getElementById('front').style.display='';
+  document.getElementById('searchPage').classList.remove('show');
+  document.getElementById('targetUrl').textContent=HOST+'/';
+  document.getElementById('tabTitle').textContent='Harbor Gazette | Local news';
+}
+
+function onSearchInput(){showResponse(document.getElementById('sInput').value,true);}
+
+function submitSearch(){
+  var q=document.getElementById('sInput').value;
+  if(!q.trim())return;
+  var r=search(q);
+  document.getElementById('front').style.display='none';
+  document.getElementById('searchPage').classList.add('show');
+  document.getElementById('targetUrl').textContent=urlFor(q);
+  document.getElementById('tabTitle').textContent='Search: '+q+' | Harbor Gazette';
+  XssLab.env.url='http://'+urlFor(q);
+  var stats=XssLab.inject(document.getElementById('resultsHead'),'Results for "'+q+'"','server');
+  document.getElementById('resultsCount').textContent=r.length+' article'+(r.length===1?'':'s');
+  document.getElementById('resultsList').innerHTML=r.length?r.map(function(a){
+    return '<div class="hg-result"><div class="hg-kicker">'+a.s+'</div><h3><a href="#">'+esc(a.t)+'</a></h3><p>'+esc(a.p)+'</p><div class="hg-date">'+a.d+'</div></div>';
+  }).join(''):'<div class="hg-none">No articles matched your search. Check the spelling, or try fewer words.</div>';
+  showResponse(q,false);
+  if(r.length&&!stats.elements)F.searched=true;
+  if(stats.elements)F.html=true;
+  setTimeout(checkStep,100);
+}
+
+function resetLab(){
+  currentStep=0;
+  Object.keys(F).forEach(function(k){F[k]=false;});
+  document.getElementById('sInput').value='';
+  document.getElementById('successBanner').classList.remove('show');
+  showHome();
+  onSearchInput();
+  renderSteps();
+  toast('Lab restarted.','info');
+}
+
+function toast(msg,type){
+  var el=document.createElement('div');
+  el.className='toast '+(type||'info');
+  el.textContent=msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(function(){el.remove();},3500);
+}
+
+document.getElementById('today').textContent='Thursday 29 October 2026';
+renderSide();
+setInterval(checkStep,700);
+renderSteps();
+onSearchInput();
+</script>
+</body>
+</html>
