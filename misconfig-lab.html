@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Security Misconfiguration Lab - CyberCompanion</title>
+<title>Security Misconfiguration Challenge — CyberCompanion</title>
 <link rel="stylesheet" href="lab-shell.css">
 <link rel="stylesheet" href="lab-sqli.css">
 <style>
@@ -179,6 +179,28 @@
 .term-line { display: flex; gap: 8px; }
 .term-ps { color: #89d185; flex-shrink: 0; }
 .term-input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: #e6e6e6; font: inherit; caret-color: #e6e6e6; }
+
+/* ─── Evidence markers (wrap text the learner just found) ─── */
+mark.ev { background: #ffd84d; color: #1a1a1a; border-radius: 2px; box-shadow: 0 0 0 2px #ffd84d; }
+.term-out mark.ev { background: #ffd84d; color: #111; }
+
+/* ─── Guide: "Look for" box and "What you found" notes ─── */
+.step-look { display: none; }
+.tut-step.active .step-look { display: block; margin-top: 10px; padding: 9px 11px 10px; background: rgba(255, 196, 61, .09); border: 1px solid rgba(255, 196, 61, .35); border-left: 3px solid #ffc43d; border-radius: 3px; font-size: 13px; line-height: 1.5; color: #f6ecd2; }
+.step-look-label, .step-found-label, .fix-label { display: block; margin-bottom: 4px; font: 700 10.5px/1.2 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
+.step-look-label { color: #ffc43d; }
+.step-look code { font: 12px 'JetBrains Mono', monospace; color: #fff; background: rgba(0, 0, 0, .35); padding: 0 3px; border-radius: 2px; }
+.tut-step.just { background: #12160f; }
+.step-found { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #ffd84d; background: #161811; }
+.step-found-label { color: #ffd84d; }
+.step-found ul { list-style: none; margin: 0; padding: 0; }
+.step-found li { margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: #c3cbc5; }
+.step-found li code { display: inline-block; margin-bottom: 2px; padding: 0 4px; background: #ffd84d; color: #1a1a1a; border-radius: 2px; font: 11.5px 'JetBrains Mono', monospace; word-break: break-all; }
+.step-found li span { display: block; }
+.fix-label { margin-top: 10px; color: #5fd68c; }
+.fix-list { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.55; color: #c3cbc5; }
+.fix-list li { margin-top: 3px; }
+.fix-list code, .tut-hint code { font: 11.5px 'JetBrains Mono', monospace; color: #e6e9e4; }
 </style>
 </head>
 <body>
@@ -266,7 +288,7 @@
               </div></nav>
               <main class="lk-main lk-page">
                 <div class="lk-crumb"><a href="#" data-href="/">Home</a> &rsaquo; Appointments</div>
-                <h1>Your appointment</h1>
+                <h1 id="apptTitle">Appointment #1</h1>
                 <div class="lk-appt">
                   <div class="date"><span>NOV</span><b>04</b></div>
                   <dl>
@@ -467,110 +489,192 @@
 
   <aside class="tutorial-panel">
     <div class="tut-header">
-      <div class="tut-kicker">Security Misconfiguration Lab</div>
-      <h2>Break in through the settings</h2>
-      <p>Larkfield Medical Practice's patient portal was put live with its out-of-the-box settings. Nothing here needs an exploit: read what the server gives away and follow it to the staff admin panel.</p>
+      <div class="tut-kicker" id="tutKicker"></div>
+      <h2 id="tutHeading"></h2>
+      <p id="tutIntro"></p>
     </div>
     <div class="tut-progress">
-      <div class="progress-label"><span id="progressLabel">Step 0 / 5</span><span id="progressPct">0%</span></div>
+      <div class="progress-label"><span id="progressLabel">Step 0</span><span id="progressPct">0%</span></div>
       <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
     </div>
     <div class="tut-steps" id="stepsContainer"></div>
     <details class="tut-hint" id="hintBox"><summary>Hint</summary><span id="hintText"></span></details>
     <div class="tut-success" id="successBanner">
-      <h3>Lab solved</h3>
-      <p>Every step used a setting, not a bug: version banners and missing security headers, a debug page that leaked paths and config, a public <code>robots.txt</code> that pointed at hidden folders, directory listing that exposed a backup file, and a default admin login. The fixes: turn off debug mode (<code>APP_DEBUG=false</code>), disable directory listing and remove backups from the web root, change default credentials before go-live, and add security headers while hiding version banners.</p>
+      <h3 id="successTitle"></h3>
+      <p id="successText"></p>
+      <div class="fix-label">How to fix it</div>
+      <ul class="fix-list" id="successFixes"></ul>
     </div>
     <div class="tut-footer"><button class="btn-reset" onclick="resetLab()">Restart lab</button></div>
   </aside>
 </div>
 <div class="toast-container" id="toastContainer"></div>
 <script src="lab-misconfig.js"></script>
+<script src="lab-misconfig-guides.js"></script>
 <script>
 'use strict';
 var S=window.MisconfigSim;
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function $(id){return document.getElementById(id);}
 
-/* ─── Guide ─── */
-var STEPS=[
-  {title:'Read the server headers',
-   desc:'Before touching the site, ask the server what it is. A HEAD request returns only the response headers.',
-   code:'curl -I http://portal.larkfield-medical.local/',
-   action:'Type the command in the terminal under the browser and press Enter.',
-   why:'<code>Server: Apache/2.4.49 (Ubuntu)</code> and <code>X-Powered-By: PHP/7.4.3</code> name exact versions an attacker can look up (2.4.49 has a known path traversal bug). Also notice what is missing: no <code>Content-Security-Policy</code>, <code>Strict-Transport-Security</code>, <code>X-Frame-Options</code> or <code>X-Content-Type-Options</code>.',
-   hint:'Copy the command exactly, including -I (capital i). Type help to list the commands.',
-   check:function(ev){return ev.source==='terminal'&&ev.headersOnly;}},
-  {title:'Trigger an error page',
-   desc:'Open Book an appointment: the URL ends in <code>?id=1</code>. Give it something the code does not expect, or ask for a page that does not exist.',
-   code:'portal.larkfield-medical.local/appointments.php?id=abc',
-   action:'Type the URL in the address bar and press Enter (or curl it).',
-   why:'A production site should show a plain "Something went wrong". This one runs with <code>APP_DEBUG=true</code>, so it prints the exception, a stack trace with absolute paths under <code>/var/www/larkfield-portal/</code>, and the environment, including <code>PHP 7.4.3</code>.',
-   hint:'Change id=1 to id=abc in the address bar. A made-up page like /nothing-here also works.',
-   check:function(ev){return ev.view==='debug'&&!ev.headersOnly;}},
-  {title:'Find the hidden paths',
-   desc:'Sites tell search engines what not to index in <code>robots.txt</code>, which anyone can read. A wordlist scan with gobuster finds the same folders.',
-   code:'curl http://portal.larkfield-medical.local/robots.txt\ngobuster dir -u http://portal.larkfield-medical.local -w common.txt',
-   action:'Run either command, then open /backup/ in the browser.',
-   why:'<code>Disallow</code> lines are a list of places the owner wants hidden. Opening <code>/backup/</code> shows an "Index of" page: directory listing is switched on, so Apache lists every file in the folder.',
-   hint:'robots.txt lists /backup/ and /admin/. Type portal.larkfield-medical.local/backup/ in the address bar.',
-   check:function(ev){return ev.view==='listing'&&!ev.headersOnly;}},
-  {title:'Read the backup config',
-   desc:'Someone copied the live configuration to the web root before an update and never removed it.',
-   action:'Click config.php.bak in the listing.',
-   why:'PHP only runs files ending in <code>.php</code>, so a <code>.bak</code> copy is served as plain text: database login, <code>APP_DEBUG</code>, and a TODO saying the ClinicDesk admin login is still the default.',
-   hint:'It is the first file in Index of /backup. You can also run curl http://portal.larkfield-medical.local/backup/config.php.bak.',
-   check:function(ev){return ev.view==='file'&&ev.path==='/backup/config.php.bak'&&!ev.headersOnly;}},
-  {title:'Sign in with the default login',
-   desc:'The TODO says the admin login was never changed from the vendor default. Robots.txt already told you where the admin panel lives.',
-   action:'Open /admin/ in the browser and sign in to ClinicDesk with the default username and password.',
-   why:'Default credentials are published in vendor manuals and tried by every scanner. Changing them is part of setup, not an optional extra.',
-   hint:'Go to portal.larkfield-medical.local/admin/ and use username admin, password admin.',
-   check:function(ev){return ev.view==='admin-dash';}}
-];
+/* ─── Guide: which lab runs comes from ?lab= (unknown or missing: the challenge). The value itself is never shown. ─── */
+var LAB=MisconfigGuides.getLab(new URLSearchParams(location.search).get('lab'));
+var HEADINGS={
+  headers:'Read what the server says about itself',
+  debug:'Make the portal show its error page',
+  files:'Follow the trail to a backup file',
+  creds:'Sign in with the factory login',
+  challenge:'Break in through the settings'
+};
+var TARGETS={term:'#termInput',addr:'#addrInput',admin:'#adminUser'};
+/* The challenge steps carry no target; keep the pulse the original chain had. */
+var CHALLENGE_TARGETS=['term','addr','addr','addr','admin'];
 
 var currentStep=0;
 
+function setupLab(){
+  document.title=LAB.name+' — CyberCompanion';
+  $('tutKicker').textContent=LAB.name;
+  $('tutHeading').textContent=HEADINGS[LAB.id]||HEADINGS.challenge;
+  $('tutIntro').innerHTML=LAB.intro;
+  $('successTitle').textContent=LAB.banner.title;
+  $('successText').innerHTML=LAB.banner.text;
+  var ul=$('successFixes');
+  ul.textContent='';
+  LAB.banner.fixes.forEach(function(f){var li=document.createElement('li');li.innerHTML=f;ul.appendChild(li);});
+}
+
+/* "What you found": each mark's text (as text) and why it matters. Shown under the step that just finished. */
+function foundBox(step){
+  if(!step.marks||!step.marks.length)return null;
+  var box=document.createElement('div');
+  box.className='step-found';
+  var lab=document.createElement('span');lab.className='step-found-label';lab.textContent='What you found';
+  box.appendChild(lab);
+  var ul=document.createElement('ul');
+  step.marks.forEach(function(m){
+    var li=document.createElement('li');
+    var c=document.createElement('code');c.textContent=m.text;
+    var w=document.createElement('span');w.innerHTML=m.why;
+    li.appendChild(c);li.appendChild(w);ul.appendChild(li);
+  });
+  box.appendChild(ul);
+  return box;
+}
+
 function renderSteps(){
   var box=$('stepsContainer');
+  var steps=LAB.steps;
   box.innerHTML='';
-  STEPS.forEach(function(s,idx){
+  steps.forEach(function(s,idx){
     var div=document.createElement('div');
-    div.className='tut-step '+(idx===currentStep?'active':idx<currentStep?'done':'locked');
+    var just=idx===currentStep-1;
+    div.className='tut-step '+(idx===currentStep?'active':idx<currentStep?'done':'locked')+(just?' just':'');
     div.innerHTML='<div class="step-num">'+(idx<currentStep?'✓':(idx+1))+'</div>'
       +'<div class="step-title">'+s.title+'</div>'
       +'<div class="step-desc">'+s.desc+'</div>'
       +(s.code?'<div class="step-code">'+esc(s.code)+'</div>':'')
+      +(s.look?'<div class="step-look"><span class="step-look-label">Look for</span>'+s.look+'</div>':'')
       +'<div class="step-action">'+s.action+'</div>'
       +'<div class="step-why">'+s.why+'</div>';
+    if(just){var f=foundBox(s);if(f)div.appendChild(f);}
     box.appendChild(div);
     if(idx===currentStep)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},100,div);
   });
-  var pct=Math.round((currentStep/STEPS.length)*100);
+  var pct=Math.round((currentStep/steps.length)*100);
   $('progressFill').style.width=pct+'%';
-  $('progressLabel').textContent='Step '+currentStep+' / '+STEPS.length;
+  $('progressLabel').textContent='Step '+currentStep+' / '+steps.length;
   $('progressPct').textContent=pct+'%';
   var hintBox=$('hintBox');
   hintBox.open=false;
-  if(currentStep<STEPS.length){$('hintText').textContent=STEPS[currentStep].hint;hintBox.classList.add('show');}
+  if(currentStep<steps.length){$('hintText').innerHTML=steps[currentStep].hint;hintBox.classList.add('show');}
   else hintBox.classList.remove('show');
   highlightTarget();
 }
 
 function highlightTarget(){
   document.querySelectorAll('.tut-pulse').forEach(function(el){el.classList.remove('tut-pulse');});
-  var targets={0:'#termInput',1:'#addrInput',2:'#addrInput',3:'#addrInput',4:'#adminUser'};
-  var el=document.querySelector(targets[currentStep]);
+  var s=LAB.steps[currentStep];
+  if(!s)return;
+  var t=s.target||(LAB.id==='challenge'?CHALLENGE_TARGETS[currentStep]:null);
+  var el=t&&TARGETS[t]?document.querySelector(TARGETS[t]):null;
   if(el)el.classList.add('tut-pulse');
 }
 
+/* ─── Evidence markers ───
+   Wraps every visible occurrence of a mark's text in <mark class="ev"> by splitting text nodes.
+   No HTML is parsed: page and terminal content stay text. Text already inside a marker is skipped. */
+function markText(root,text){
+  var made=[];
+  if(!root||!text)return made;
+  var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    var p=n.parentElement;
+    if(!p||p.closest('mark.ev'))return NodeFilter.FILTER_REJECT;
+    if(n.data.indexOf(text)===-1)return NodeFilter.FILTER_SKIP;
+    return p.getClientRects().length?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;
+  }});
+  var nodes=[];
+  while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(function(node){
+    var i;
+    while(node&&(i=node.data.indexOf(text))!==-1){
+      var hit=node.splitText(i);
+      node=hit.splitText(text.length);
+      var m=document.createElement('mark');
+      m.className='ev';
+      hit.parentNode.replaceChild(m,hit);
+      m.appendChild(hit);
+      made.push(m);
+    }
+  });
+  return made;
+}
+
+function clearMarks(root){
+  if(!root)return;
+  root.querySelectorAll('mark.ev').forEach(function(m){
+    var p=m.parentNode;
+    p.replaceChild(document.createTextNode(m.textContent),m);
+    p.normalize();
+  });
+}
+
+/* The output lines of the last command typed (older output is left alone). */
+function lastTermOutput(){
+  var out=[],el=termLastCmd;
+  if(!el||el.parentNode!==$('termBody'))return out;
+  for(el=el.nextElementSibling;el;el=el.nextElementSibling)out.push(el);
+  return out;
+}
+
+/* Marks a finished step's evidence in the last terminal output and the visible page. The place the
+   learner just looked at is searched first, so the first new marker scrolled to is there. */
+function markEvidence(step,ev){
+  if(!step.marks||!step.marks.length)return;
+  var term=lastTermOutput(),view=document.querySelector('#page .view.show');
+  var roots=ev.source==='terminal'?term.concat([view]):[view].concat(term);
+  var first=null;
+  roots.forEach(function(r){
+    step.marks.forEach(function(m){
+      var made=[];
+      try{made=markText(r,m.text);}catch(e){made=[];}
+      if(!first&&made.length)first=made[0];
+    });
+  });
+  if(first)first.scrollIntoView({block:'nearest'});
+}
+
 /* One place every observation goes: browser pages, the admin form and terminal requests.
-   Only the current step is checked, so seeing a later step's page early changes nothing. */
+   ev.path never carries the query string. Only the current step is checked, so seeing a later
+   step's page early changes nothing. */
 function seen(ev){
-  if(currentStep>=STEPS.length||!STEPS[currentStep].check(ev))return;
+  var steps=LAB.steps;
+  if(currentStep>=steps.length||!steps[currentStep].check(ev))return;
+  var done=steps[currentStep];
   currentStep++;
   renderSteps();
-  if(currentStep>=STEPS.length){
+  markEvidence(done,ev);
+  if(currentStep>=steps.length){
     $('successBanner').classList.add('show');
     toast('Lab solved.','success');
   }
@@ -597,7 +701,9 @@ function setTab(title,icon,color){
   ic.style.background=color||'#9aa0a6';
 }
 
+/* Changing what the browser shows clears any evidence markers on the site. */
 function show(name){
+  clearMarks($('page'));
   document.querySelectorAll('#page .view').forEach(function(v){v.classList.toggle('show',v.getAttribute('data-view')===name);});
   $('page').scrollTop=0;
 }
@@ -670,6 +776,7 @@ function render(res,host,path,query){
   }else if(v==='appointments'){
     var id=new URLSearchParams(query||'').get('id');
     $('apptRef').textContent='#'+(id===null?'1':id);
+    $('apptTitle').textContent='Appointment #'+(id===null?'1':id);
     show('appointments');
   }else if(v==='robots'||v==='file'){
     $('plainText').textContent=res.body;
@@ -745,7 +852,7 @@ $('page').addEventListener('click',function(e){
 });
 
 /* ─── Terminal ─── */
-var termHist=[],termPos=0;
+var termHist=[],termPos=0,termLastCmd=null;
 var WELCOME='Kali GNU/Linux. Type help for the commands you can use.';
 
 function termPrint(text,cls){
@@ -762,6 +869,7 @@ function runTerminal(){
   var line=input.value;
   input.value='';
   termPrint('$ '+line,'cmd');
+  termLastCmd=$('termBody').lastElementChild;
   if(line.trim()){termHist.push(line);}
   termPos=termHist.length;
   var r=S.runCommand(line)||{lines:[]};
@@ -788,13 +896,14 @@ function toggleTerminal(){
 function resetTerminal(){
   $('termBody').textContent='';
   $('termInput').value='';
-  termHist=[];termPos=0;
+  termHist=[];termPos=0;termLastCmd=null;
   termPrint(WELCOME,'sys');
   $('term').classList.add('open');
   $('termChev').textContent='▾ Hide';
 }
 
 /* ─── Lab ─── */
+/* Restarts the same lab (same ?lab=): markers and notes go with the re-render. */
 function resetLab(){
   currentStep=0;
   $('successBanner').classList.remove('show');
@@ -819,6 +928,7 @@ function toast(msg,type){
   setTimeout(function(){el.remove();},3500);
 }
 
+setupLab();
 load('/',false);
 resetTerminal();
 renderSteps();

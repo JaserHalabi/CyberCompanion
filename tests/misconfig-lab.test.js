@@ -23,11 +23,22 @@ test('misconfig-lab.html has every element id the lab needs', () => {
   }
 });
 
-test('misconfig-lab.html has exactly five guide steps', () => {
+test('misconfig-lab.html takes its guide from lab-misconfig-guides.js, picked by ?lab=', () => {
   const html = read();
-  const m = html.match(/var STEPS\s*=\s*\[([\s\S]*?)\n\];/);
-  assert.ok(m, 'STEPS array found');
-  assert.equal((m[1].match(/\btitle:/g) || []).length, 5);
+  const sim = html.search(/<script[^>]+src="lab-misconfig\.js"/);
+  const guides = html.search(/<script[^>]+src="lab-misconfig-guides\.js"/);
+  assert.ok(sim !== -1 && guides !== -1, 'both scripts loaded');
+  assert.ok(guides > sim, 'guides load after the simulator');
+  assert.ok(!/var STEPS\s*=\s*\[/.test(html), 'no inline STEPS literal');
+  assert.match(html, /new URLSearchParams\(location\.search\)/);
+  assert.match(html, /getLab\(/);
+});
+
+test('misconfig-lab.html marks evidence by splitting text nodes, not innerHTML', () => {
+  const html = read();
+  assert.match(html, /createTreeWalker\(/);
+  assert.match(html, /splitText\(/);
+  assert.match(html, /mark\.ev/);
 });
 
 test('misconfig-lab.html inline scripts never contain a literal closing script tag', () => {
