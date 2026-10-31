@@ -163,3 +163,23 @@ test('final-review fixes: gobuster, debug look, creds guards and banner, consist
   assert.ok(/capital letters followed by text in curly braces/.test(creds.steps[2].look));
   assert.ok(creds.banner.fixes.some((f) => /Limit sign-in attempts/.test(f)));
 });
+
+test('order-free: every check is self-contained, so events fed in REVERSE order complete every step', () => {
+  for (const id of G.LAB_IDS) {
+    const steps = G.getLab(id).steps;
+    const done = steps.map(() => false);
+    // the lab page's rule: every event is checked against every unfinished step
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const ev = WALK[id][i]();
+      steps.forEach((s, j) => { if (!done[j] && s.check(ev)) done[j] = true; });
+    }
+    assert.deepEqual(done, steps.map(() => true), id + ' completes in reverse');
+  }
+});
+
+test('order-free: the goal event completes the last step on its own', () => {
+  for (const id of G.LAB_IDS) {
+    const steps = G.getLab(id).steps;
+    assert.ok(steps[steps.length - 1].check(WALK[id][steps.length - 1]()), id);
+  }
+});

@@ -133,6 +133,11 @@ button { font: inherit; }
 .step-title { font-size: 13px; line-height: 18px; font-weight: 500; }
 .step-desc, .step-action, .step-code { display: none; }
 .tut-step.done .step-num { color: #5fd68c; }
+.tut-step.skipped .step-num { color: #87928b; }
+.tut-step.skipped .step-title { color: #87928b; }
+.step-skip-tag { margin-left: 6px; padding: 1px 6px; border: 1px solid #3a4540; border-radius: 3px; font: 600 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #87928b; }
+.tut-step.skipped .step-found { border-color: #3a4540; background: rgba(255, 255, 255, .03); }
+.tut-step.skipped .step-found-label { color: #87928b; }
 .tut-step.done .step-title { color: #87928b; }
 .tut-step.active { background: #141b18; box-shadow: inset 2px 0 0 #5fd68c; color: #e6e9e4; }
 .tut-step.active .step-num { color: #5fd68c; }

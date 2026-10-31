@@ -496,7 +496,7 @@ mark.ev { background: #ffd84d; color: #1a1a1a; border-radius: 2px; box-shadow: 0
       <p id="tutIntro"></p>
     </div>
     <div class="tut-progress">
-      <div class="progress-label"><span id="progressLabel">Step 0</span><span id="progressPct">0%</span></div>
+      <div class="progress-label"><span id="progressLabel">0 done</span><span id="progressPct">0%</span></div>
       <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
     </div>
     <div class="tut-steps" id="stepsContainer"></div>
@@ -532,7 +532,18 @@ var TARGETS={term:'#termInput',addr:'#addrInput',admin:'#adminUser'};
 /* The challenge steps carry no target; keep the pulse the original chain had. */
 var CHALLENGE_TARGETS=['term','addr','addr','addr','admin'];
 
+/* Progress is order-free. done[i]: step i finished. skipped[i]: the lab was solved without it.
+   currentStep is the suggested step: the first one neither done nor skipped (steps.length once solved). */
 var currentStep=0;
+var done=[];
+var skipped=[];
+var solved=false;
+var justDone=[];
+
+function nextStep(){
+  for(var i=0;i<LAB.steps.length;i++)if(!done[i]&&!skipped[i])return i;
+  return LAB.steps.length;
+}
 
 function setupLab(){
   document.title=LAB.name+' — CyberCompanion';
@@ -547,11 +558,11 @@ function setupLab(){
 }
 
 /* "What you found": each mark's text (as text) and why it matters. Shown under the step that just finished. */
-function foundBox(step,showWhy){
+function foundBox(step,showWhy,wasSkipped){
   if(!step.marks||!step.marks.length)return null;
   var box=document.createElement('div');
   box.className='step-found';
-  var lab=document.createElement('span');lab.className='step-found-label';lab.textContent='What you found';
+  var lab=document.createElement('span');lab.className='step-found-label';lab.textContent=wasSkipped?'What it would have shown':'What you found';
   box.appendChild(lab);
   if(showWhy&&step.why){var wy=document.createElement('div');wy.className='step-found-why';wy.innerHTML=step.why;box.appendChild(wy);}
   var ul=document.createElement('ul');
@@ -569,28 +580,38 @@ function renderSteps(){
   var box=$('stepsContainer');
   var steps=LAB.steps;
   var guided=LAB.id!=='challenge';
+  var count=0;
   box.innerHTML='';
   steps.forEach(function(s,idx){
     var div=document.createElement('div');
-    var just=idx===currentStep-1;
-    div.className='tut-step '+(idx===currentStep?'active':idx<currentStep?'done':'locked')+(just?' just':'');
-    div.innerHTML='<div class="step-num">'+(idx<currentStep?'✓':(idx+1))+'</div>'
-      +'<div class="step-title">'+s.title+'</div>'
+    var just=justDone.indexOf(idx)!==-1;
+    var state=done[idx]?'done':skipped[idx]?'skipped':idx===currentStep?'active':'upcoming';
+    if(done[idx])count++;
+    div.className='tut-step '+state+(just?' just':'');
+    div.innerHTML='<div class="step-num">'+(done[idx]?'✓':skipped[idx]?'–':(idx+1))+'</div>'
+      +'<div class="step-title">'+s.title+(skipped[idx]?' <span class="step-skip-tag">Skipped</span>':'')+'</div>'
       +'<div class="step-desc">'+s.desc+'</div>'
       +(s.code?'<div class="step-code">'+esc(s.code)+'</div>':'')
       +(s.look?'<div class="step-look"><span class="step-look-label">Look for</span>'+s.look+'</div>':'')
       +'<div class="step-action">'+s.action+'</div>'
       +(guided?'':'<div class="step-why">'+s.why+'</div>');
-    /* Guided labs: the why would answer the Look-for early, so it joins the found box once the step is done. */
-    if(guided&&idx<currentStep){var f=foundBox(s,true);if(f)div.appendChild(f);}
+    /* Guided labs: the why would answer the Look-for early, so it joins the found box once the step is done or skipped. */
+    if(guided&&(done[idx]||skipped[idx])){var f=foundBox(s,true,!!skipped[idx]);if(f)div.appendChild(f);}
+    /* Challenge: a skipped step still explains itself. */
+    if(!guided&&skipped[idx]){
+      var sb=document.createElement('div');sb.className='step-found';
+      var sl=document.createElement('span');sl.className='step-found-label';sl.textContent='What it would have shown';
+      var sw=document.createElement('div');sw.className='step-found-why';sw.innerHTML=s.why;
+      sb.appendChild(sl);sb.appendChild(sw);div.appendChild(sb);
+    }
     box.appendChild(div);
-    if(idx===currentStep)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},100,div);
-    /* Lab finished: bring the last step's found box to the top so the banner does not hide it. */
-    if(just&&currentStep>=steps.length)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'start'});},100,div);
+    if(state==='active')setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},100,div);
+    /* Lab finished: bring the goal step's found box to the top so the banner does not hide it. */
+    if(solved&&idx===steps.length-1&&just)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'start'});},100,div);
   });
-  var pct=Math.round((currentStep/steps.length)*100);
+  var pct=Math.round((count/steps.length)*100);
   $('progressFill').style.width=pct+'%';
-  $('progressLabel').textContent='Step '+currentStep+' / '+steps.length;
+  $('progressLabel').textContent=count+' / '+steps.length+' done';
   $('progressPct').textContent=pct+'%';
   var hintBox=$('hintBox');
   hintBox.open=false;
@@ -672,16 +693,26 @@ function markEvidence(step,ev){
 }
 
 /* One place every observation goes: browser pages, the admin form and terminal requests.
-   ev.path never carries the query string. Only the current step is checked, so seeing a later
-   step's page early changes nothing. */
+   ev.path never carries the query string. Every unfinished step is checked on every event, so the
+   learner can find things in any order. The lab is solved when its last (goal) step is done; steps
+   still open then are marked Skipped and explain themselves. */
 function seen(ev){
   var steps=LAB.steps;
-  if(currentStep>=steps.length||!steps[currentStep].check(ev))return;
-  var done=steps[currentStep];
-  currentStep++;
+  if(solved)return;
+  var finished=[];
+  steps.forEach(function(s,i){
+    if(!done[i]&&s.check(ev)){done[i]=true;finished.push(i);}
+  });
+  if(!finished.length)return;
+  if(done[steps.length-1]){
+    solved=true;
+    steps.forEach(function(s,i){if(!done[i])skipped[i]=true;});
+  }
+  currentStep=nextStep();
+  justDone=finished;
   renderSteps();
-  markEvidence(done,ev);
-  if(currentStep>=steps.length){
+  finished.forEach(function(i){markEvidence(steps[i],ev);});
+  if(solved){
     $('successBanner').classList.add('show');
     toast('Lab solved.','success');
   }
@@ -913,6 +944,10 @@ function resetTerminal(){
 /* Restarts the same lab (same ?lab=): markers and notes go with the re-render. */
 function resetLab(){
   currentStep=0;
+  done=[];
+  skipped=[];
+  solved=false;
+  justDone=[];
   $('successBanner').classList.remove('show');
   $('adminUser').value='';
   $('adminPass').value='';

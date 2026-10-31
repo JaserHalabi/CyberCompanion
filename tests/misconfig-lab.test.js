@@ -71,11 +71,34 @@ test('guided labs show a step\'s why only after completion (in the found box); c
   assert.match(html, /LAB\.id==='challenge'/);
   assert.match(html, /step-found-why/);
   assert.ok(!/<div class="step-why">'\+s\.why\+'<\/div>';/.test(html), 'why is no longer unconditionally rendered');
-  assert.match(html, /idx<currentStep/);
+  assert.match(html, /done\[idx\]/);
 });
 
 test('Look for / What you found boxes have no one-side accent stripe', () => {
   const html = read();
   assert.ok(!/\.step-look[^{]*\{[^}]*border-left/.test(html));
   assert.ok(!/\.step-found[^{]*\{[^}]*border-left/.test(html));
+});
+
+test('progress is order-free: seen() checks every unfinished step, tracks done[] and a skipped state', () => {
+  const html = read();
+  const m = html.match(/function seen\(ev\)\{[\s\S]*?\n\}/);
+  assert.ok(m, 'seen() found');
+  assert.ok(!/steps\[currentStep\]\.check/.test(m[0]), 'seen() must not check only steps[currentStep]');
+  assert.match(m[0], /forEach|for\s*\(/, 'seen() iterates the steps');
+  assert.match(m[0], /\.check\(ev\)/);
+  assert.match(html, /var done=\[\]/);
+  assert.match(html, /var skipped=\[\]/);
+  assert.match(html, /skipped\[/);
+  assert.match(html, /'skipped'/);
+  const r = html.match(/function resetLab\(\)\{[\s\S]*?\n\}/)[0];
+  assert.match(r, /done=\[\]/);
+  assert.match(r, /skipped=\[\]/);
+});
+
+test('no step is described as locked or as needing an earlier step', () => {
+  const html = read();
+  assert.ok(!/locked/i.test(html), 'no "locked" in lab page');
+  const g = fs.readFileSync(path.join(__dirname, '..', 'lab-misconfig-guides.js'), 'utf8');
+  assert.ok(!/locked|must be done first|do this first|in order/i.test(g));
 });
