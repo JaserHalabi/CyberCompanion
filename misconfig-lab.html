@@ -186,13 +186,15 @@ mark.ev { background: #ffd84d; color: #1a1a1a; border-radius: 2px; box-shadow: 0
 
 /* ─── Guide: "Look for" box and "What you found" notes ─── */
 .step-look { display: none; }
-.tut-step.active .step-look { display: block; margin-top: 10px; padding: 9px 11px 10px; background: rgba(255, 196, 61, .09); border: 1px solid rgba(255, 196, 61, .35); border-left: 3px solid #ffc43d; border-radius: 3px; font-size: 13px; line-height: 1.5; color: #f6ecd2; }
+.tut-step.active .step-look { display: block; margin-top: 10px; padding: 12px 14px; background: rgba(255, 196, 61, .10); border: 1px solid rgba(255, 196, 61, .4); border-radius: 6px; font-size: 13px; line-height: 1.5; color: #f6ecd2; }
 .step-look-label, .step-found-label, .fix-label { display: block; margin-bottom: 4px; font: 700 10.5px/1.2 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
 .step-look-label { color: #ffc43d; }
 .step-look code { font: 12px 'JetBrains Mono', monospace; color: #fff; background: rgba(0, 0, 0, .35); padding: 0 3px; border-radius: 2px; }
 .tut-step.just { background: #12160f; }
-.step-found { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #ffd84d; background: #161811; }
-.step-found-label { color: #ffd84d; }
+.step-found { margin-top: 8px; padding: 12px 14px; border: 1px solid rgba(95, 214, 140, .35); border-radius: 6px; background: rgba(95, 214, 140, .07); }
+.step-found-why { margin-bottom: 4px; font-size: 12.5px; line-height: 1.55; color: #dfe6e1; }
+.step-found-why code { font: 11.5px 'JetBrains Mono', monospace; color: #fff; }
+.step-found-label { color: #5fd68c; }
 .step-found ul { list-style: none; margin: 0; padding: 0; }
 .step-found li { margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: #c3cbc5; }
 .step-found li code { display: inline-block; margin-bottom: 2px; padding: 0 4px; background: #ffd84d; color: #1a1a1a; border-radius: 2px; font: 11.5px 'JetBrains Mono', monospace; word-break: break-all; }
@@ -545,12 +547,13 @@ function setupLab(){
 }
 
 /* "What you found": each mark's text (as text) and why it matters. Shown under the step that just finished. */
-function foundBox(step){
+function foundBox(step,showWhy){
   if(!step.marks||!step.marks.length)return null;
   var box=document.createElement('div');
   box.className='step-found';
   var lab=document.createElement('span');lab.className='step-found-label';lab.textContent='What you found';
   box.appendChild(lab);
+  if(showWhy&&step.why){var wy=document.createElement('div');wy.className='step-found-why';wy.innerHTML=step.why;box.appendChild(wy);}
   var ul=document.createElement('ul');
   step.marks.forEach(function(m){
     var li=document.createElement('li');
@@ -565,6 +568,7 @@ function foundBox(step){
 function renderSteps(){
   var box=$('stepsContainer');
   var steps=LAB.steps;
+  var guided=LAB.id!=='challenge';
   box.innerHTML='';
   steps.forEach(function(s,idx){
     var div=document.createElement('div');
@@ -576,10 +580,13 @@ function renderSteps(){
       +(s.code?'<div class="step-code">'+esc(s.code)+'</div>':'')
       +(s.look?'<div class="step-look"><span class="step-look-label">Look for</span>'+s.look+'</div>':'')
       +'<div class="step-action">'+s.action+'</div>'
-      +'<div class="step-why">'+s.why+'</div>';
-    if(just){var f=foundBox(s);if(f)div.appendChild(f);}
+      +(guided?'':'<div class="step-why">'+s.why+'</div>');
+    /* Guided labs: the why would answer the Look-for early, so it joins the found box once the step is done. */
+    if(guided&&idx<currentStep){var f=foundBox(s,true);if(f)div.appendChild(f);}
     box.appendChild(div);
     if(idx===currentStep)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},100,div);
+    /* Lab finished: bring the last step's found box to the top so the banner does not hide it. */
+    if(just&&currentStep>=steps.length)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'start'});},100,div);
   });
   var pct=Math.round((currentStep/steps.length)*100);
   $('progressFill').style.width=pct+'%';

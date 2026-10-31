@@ -61,7 +61,7 @@
       steps: [
         {
           title: 'Open a normal page',
-          desc: 'Start with a page that works. Open Book an appointment and look at the address bar: it ends in <code>?id=1</code>. That number tells the site which appointment to show.',
+          desc: 'Start with a page that works. Click Appointments to open Book an appointment. After it opens, look at the address bar: it ends in <code>?id=1</code>. That number tells the site which appointment to show.',
           action: 'Click Appointments on the clinic home page (or type the address in the address bar).',
           why: 'Parameters like <code>?id=1</code> are inputs the code reads. Next you will send one the code does not expect.',
           hint: 'Click Appointments on the clinic home page, or type <code>' + H + '/appointments.php?id=1</code>.',
@@ -79,7 +79,7 @@
           action: 'Edit the address bar and press Enter.',
           why: 'A safe site shows a plain "Something went wrong". This one has <code>APP_DEBUG=true</code>, so it prints the error type, the folders on the server, and its settings. Attackers use that to plan their next move.',
           hint: 'In the address bar, change <code>1</code> to <code>abc</code> after <code>id=</code>.',
-          look: 'Find three things on the error page: the <strong>error type</strong> near the top, a <strong>file path</strong> that starts with a folder name, and a setting name written in capital letters.',
+          look: 'Find three things on the error page: the <strong>error type</strong> (the short name just above the big error message), a <strong>file path</strong> on the server (it starts with <code>/</code>), and the setting that switches debug mode on (its name contains <code>DEBUG</code>).',
           marks: [
             { text: 'TypeError', why: 'The error type: the code got text where it wanted a number.' },
             { text: '/var/www/larkfield-portal/', why: 'The real folder where the site lives on the server.' },
@@ -107,7 +107,7 @@
       steps: [
         {
           title: 'Read robots.txt',
-          desc: '<code>robots.txt</code> tells search engines which folders not to list. Anyone can read it, so it also tells you which folders the owner wants hidden.',
+          desc: '<code>robots.txt</code> tells search engines which folders not to list. Anyone can read it, so it also tells you which folders the owner wants hidden. Optional: <code>gobuster dir -u http://portal.larkfield-medical.local -w common.txt</code> finds the same folders by guessing common names.',
           code: H + '/robots.txt',
           action: 'Type the address in the address bar and press Enter (or run <code>curl</code> on it).',
           why: 'The <code>Disallow</code> lines are a list of places the owner would rather you did not look. A file like this is a request to search engines, not a lock.',
@@ -179,7 +179,7 @@
             { text: 'ClinicDesk', why: 'The product that runs the staff panel. Search its manual next.' }
           ],
           target: 'addr',
-          check: function (ev) { return ev.view === 'admin-login'; }
+          check: function (ev) { return ev.view === 'admin-login' && !ev.headersOnly; }
         },
         {
           title: 'Try a wrong login',
@@ -200,7 +200,7 @@
           action: 'Enter the default username and password from the guide and click Sign in.',
           why: 'Default credentials are in public manuals and every scanner tries them. Changing them is part of setup, not an optional extra.',
           hint: 'Username <code>admin</code>, password <code>admin</code>.',
-          look: 'Find the flag on the dashboard: a line in capital letters inside curly braces. It proves you got in.',
+          look: 'Find the flag on the dashboard: a word in capital letters followed by text in curly braces { }. It proves you got in.',
           marks: [
             { text: 'FLAG{default_creds_and_debug_mode}', why: 'The flag. You signed in as an administrator with a default login.' }
           ],
@@ -213,6 +213,7 @@
         text: 'You signed in to the staff panel with the vendor default login. No hacking was needed, just the manual.',
         fixes: [
           'Change default credentials during installation.',
+          'Limit sign-in attempts (lock out or slow down after a few wrong tries).',
           'Restrict admin panels by network (VPN or allowed IP addresses) and add multi-factor authentication.'
         ]
       }

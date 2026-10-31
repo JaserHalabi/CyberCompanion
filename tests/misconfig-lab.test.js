@@ -65,3 +65,17 @@ test('adminLogin does not push a duplicate history entry', () => {
   assert.ok(!html.includes(".replace(/^in /,'in ')"));
   assert.match(html, /if\(current&&current!==displayUrl\(S\.HOST,'\/admin\/',''\)\)history_\.push\(current\)/);
 });
+
+test('guided labs show a step\'s why only after completion (in the found box); challenge keeps it on the active step', () => {
+  const html = read();
+  assert.match(html, /LAB\.id==='challenge'/);
+  assert.match(html, /step-found-why/);
+  assert.ok(!/<div class="step-why">'\+s\.why\+'<\/div>';/.test(html), 'why is no longer unconditionally rendered');
+  assert.match(html, /idx<currentStep/);
+});
+
+test('Look for / What you found boxes have no one-side accent stripe', () => {
+  const html = read();
+  assert.ok(!/\.step-look[^{]*\{[^}]*border-left/.test(html));
+  assert.ok(!/\.step-found[^{]*\{[^}]*border-left/.test(html));
+});

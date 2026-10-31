@@ -147,3 +147,19 @@ test('banners', () => {
     assert.ok(Array.isArray(b.fixes) && b.fixes.length > 0, id);
   }
 });
+
+test('final-review fixes: gobuster, debug look, creds guards and banner, consistent wording', () => {
+  const files = G.getLab('files').steps;
+  assert.ok(/gobuster dir -u http:\/\/portal\.larkfield-medical\.local -w common\.txt/.test(files[0].desc + files[0].hint), 'gobuster in files step 1');
+  const dbg = G.getLab('debug').steps;
+  assert.ok(/DEBUG/.test(dbg[1].look) && /starts with <code>\/<\/code>/.test(dbg[1].look), 'debug look names path and DEBUG setting');
+  assert.ok(!/capital letters/.test(dbg[1].look), 'debug look not ambiguous');
+  assert.ok(!/address bar/.test(dbg[0].desc.split(/after it opens/i)[0]), 'debug step 1 desc: address bar only after opening');
+  assert.ok(/Click Appointments/.test(dbg[0].desc), 'debug step 1 desc matches action');
+  const creds = G.getLab('creds');
+  assert.ok(!creds.steps[0].check(term('curl -I ' + H + '/admin/')), 'curl -I /admin/ must not satisfy creds step 1');
+  assert.ok(creds.steps[0].check(browser('/admin/')));
+  assert.ok(!/capital letters inside curly/.test(creds.steps[2].look));
+  assert.ok(/capital letters followed by text in curly braces/.test(creds.steps[2].look));
+  assert.ok(creds.banner.fixes.some((f) => /Limit sign-in attempts/.test(f)));
+});
