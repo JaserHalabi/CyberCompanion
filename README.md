@@ -11,20 +11,21 @@ Created by **Jaser Halabi**
 
 ## 🎯 Features
 
-- **Red-team learning path** (modules 01-06): offline tutorials for the tools used in a web assessment, in a sensible learning order:
+- **Red-team learning path** (modules 01-07): offline tutorials for the tools used in a web assessment, in a sensible learning order:
   - Nmap network scanning
   - SQL injection (SQLi)
   - Cross-Site Scripting (XSS)
   - sqlmap automation
   - Burp Suite proxy interception
   - Hydra brute-forcing
+  - Security Misconfiguration (OWASP A02:2025)
 
   Each module has a concept explanation, an analogy, a hands-on tutorial, and a reference table, plus an interactive tutorial overlay and an in-app simulator (terminal-style Nmap, Hydra and sqlmap simulators, an XSS sandbox, and a Burp-style intercept panel).
 - **Blue-team section** (B1-B3):
   - **SOC Analyst Simulator**: triage streaming log alerts, flag real threats, and pick the right remediation.
   - **Network Traffic Analyst**: a Wireshark/tcpdump tutorial with a packet-capture lab and display-filter practice.
   - **Defenses**: one page collecting the fixes and mitigations for every attack covered in the red-team path.
-- **Five built-in offline practice labs**, each opened in its own window from the relevant module: a Burp Suite interception lab, a SQL injection lab, a price tampering lab, a cookie manipulation lab, and an HTTP header manipulation lab. They are fully self-contained pages bundled with the app.
+- **Six built-in offline practice labs**, each opened in its own window from the relevant module: a Burp Suite interception lab, a SQL injection lab, a price tampering lab, a cookie manipulation lab, an HTTP header manipulation lab, and a security misconfiguration lab. They are fully self-contained pages bundled with the app.
 - **Terminal-style interface**: monospace UI with a collapsible sidebar, a home screen with a "continue" row that remembers your last module.
 - **Legal-use framing**: every tutorial states that the commands are for systems you own or the built-in labs. Wordlists and credentials are referenced, not shipped.
 

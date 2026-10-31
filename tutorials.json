@@ -17,6 +17,12 @@
     "description": "A wishlist app writes the URL fragment into the page with innerHTML. See why script tags stay inert and event handlers do not.",
     "requiresXssDomLab": true
   },
+  "misconfig-lab": {
+    "name": "Security Misconfiguration Lab",
+    "module": "misconfig",
+    "description": "Break into the Larkfield Medical Practice portal through its settings: exposed files, a debug page and a default admin login, with no exploit code needed.",
+    "requiresMisconfigLab": true
+  },
   "nmap-basic": {
     "name": "Basic Scan & Ping Sweep",
     "module": "nmap",

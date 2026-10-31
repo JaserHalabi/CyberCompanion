@@ -37,5 +37,8 @@ contextBridge.exposeInMainWorld('labAPI', {
   openXssStoredLab: () => ipcRenderer.invoke('lab:openXssStoredLab'),
 
   /** Open the DOM-based XSS lab window */
-  openXssDomLab: () => ipcRenderer.invoke('lab:openXssDomLab')
+  openXssDomLab: () => ipcRenderer.invoke('lab:openXssDomLab'),
+
+  /** Open the security misconfiguration lab window */
+  openMisconfigLab: () => ipcRenderer.invoke('lab:openMisconfigLab')
 });

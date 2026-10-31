@@ -43,7 +43,8 @@ function registerIpcHandlers() {
     'lab:openSQLiUnionLab':          ['sqli-union-lab.html',          'SQL Injection UNION Extraction Lab — CyberCompanion'],
     'lab:openXssReflectedLab':       ['xss-reflected-lab.html',      'Reflected XSS Lab — CyberCompanion'],
     'lab:openXssStoredLab':          ['xss-stored-lab.html',         'Stored XSS Lab — CyberCompanion'],
-    'lab:openXssDomLab':             ['xss-dom-lab.html',            'DOM-based XSS Lab — CyberCompanion']
+    'lab:openXssDomLab':             ['xss-dom-lab.html',            'DOM-based XSS Lab — CyberCompanion'],
+    'lab:openMisconfigLab':          ['misconfig-lab.html',          'Security Misconfiguration Lab — CyberCompanion']
   };
   Object.entries(LAB_WINDOWS).forEach(([channel, [file, title]]) => {
     ipcMain.handle(channel, () => openLabWindow(file, title));

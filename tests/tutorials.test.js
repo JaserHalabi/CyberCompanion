@@ -20,7 +20,7 @@ const MODULE_IDS = loadModuleIds();
 
 const LAB_FLAGS = ['requiresSQLiLab', 'requiresSQLiUnionLab', 'requiresXssReflectedLab', 'requiresXssStoredLab',
   'requiresXssDomLab', 'requiresHeaderManipulation', 'requiresCookieManipulation',
-  'requiresPriceTampering', 'requiresBurpLab'];
+  'requiresPriceTampering', 'requiresBurpLab', 'requiresMisconfigLab'];
 
 test('tutorials.json: every tutorial is structurally valid and names a real module', () => {
   for (const [key, tut] of Object.entries(tutorials)) {
@@ -104,6 +104,14 @@ test('preload.js bridge channels equal main.js ipcMain handle channels', () => {
   const labKeys = [...labBlock.matchAll(/'(lab:[^']+)'\s*:/g)].map((m) => m[1]);
   assert.ok(labKeys.length >= 5, 'LAB_WINDOWS keys found');
   assert.deepEqual([...handled, ...labKeys].sort(), bridge);
+});
+
+test('misconfig lab is wired through main, preload and renderer', () => {
+  const main = read('main.js');
+  assert.ok(main.includes("'lab:openMisconfigLab'") && main.includes("'misconfig-lab.html'"));
+  assert.ok(read('preload.js').includes("openMisconfigLab: () => ipcRenderer.invoke('lab:openMisconfigLab')"));
+  assert.ok(/flag:\s*'requiresMisconfigLab',\s*fn:\s*'openMisconfigLab'/.test(rendererSrc));
+  assert.ok(rendererSrc.includes('tut.requiresMisconfigLab'));
 });
 
 // ── Simulator dispatch ──────────────────────────────────────────────────────
