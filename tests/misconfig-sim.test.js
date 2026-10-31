@@ -36,7 +36,7 @@ test('routes', () => {
   const cases = [
     ['/', 200, 'home'], ['/index.php', 200, 'home'], ['/robots.txt', 200, 'robots'],
     ['/backup', 200, 'listing'], ['/backup/', 200, 'listing'],
-    ['/backup/config.php.bak', 200, 'file'], ['/backup/other.txt', 403, 'forbidden'],
+    ['/backup/config.php.bak', 200, 'file'], ['/backup/other.txt', 404, 'debug'], ['/backup/portal-2026-09-30.sql.gz', 403, 'forbidden'], ['/backup/old/', 403, 'forbidden'], ['/backup/old/x', 403, 'forbidden'],
     ['/admin', 200, 'admin-login'], ['/admin/', 200, 'admin-login'],
     ['/nope', 404, 'debug']
   ];
@@ -150,4 +150,46 @@ test('runCommand: gobuster', () => {
   assert.ok(!noU.some((l) => l.includes('(Status:')));
   const extra = S.runCommand('gobuster   dir  -u   portal.larkfield-medical.local   -w  common.txt').lines;
   assert.ok(extra.some((l) => l.startsWith('/backup')));
+});
+
+test('site pages and patient sign-in are 200 and not the debug view', () => {
+  for (const p of ['/login.php', '/prescriptions.php', '/results.php', '/contact.php', '/privacy.php', '/accessibility.php']) {
+    const r = S.request(p);
+    assert.equal(r.status, 200, p);
+    assert.notEqual(r.view, 'debug', p);
+    assert.ok(!r.body.includes('APP_DEBUG'), p);
+  }
+  assert.equal(S.request('/login.php').view, 'patient-login');
+  assert.equal(S.request('/results.php').view, 'page');
+  assert.equal(S.request('/contact.php').page.title, 'Contact us');
+  const f = S.request('/login.php', { method: 'POST', form: { nhs: '1', dob: '2' } });
+  assert.equal(f.view, 'patient-login-fail');
+  assert.match(f.body, /could not be verified\. Please contact reception/);
+  assert.equal(S.request('/made-up').view, 'debug');
+});
+
+test('curl: flag clusters, value flags and POST', () => {
+  for (const c of ['curl -sI http://portal.larkfield-medical.local/', 'curl -Is /', 'curl -kI /', 'curl -I -s /']) {
+    const r = S.runCommand(c);
+    assert.equal(r.visited.headersOnly, true, c);
+    assert.match(r.lines[0], /^HTTP\/1\.1 200/);
+  }
+  const s = S.runCommand('curl -s -k -L -v /robots.txt');
+  assert.equal(s.visited.headersOnly, false);
+  assert.equal(s.visited.view, 'robots');
+  const i = S.runCommand('curl -i /robots.txt');
+  assert.match(i.lines[0], /^HTTP\/1\.1 200/);
+  assert.ok(i.lines.includes('User-agent: *'));
+  const h = S.runCommand('curl -H "Host: x" -A agent /robots.txt');
+  assert.equal(h.visited.view, 'robots');
+  const h2 = S.runCommand("curl -H 'Host: evil.example' http://portal.larkfield-medical.local/robots.txt");
+  assert.equal(h2.visited.path, '/robots.txt');
+  const ok = S.runCommand("curl -X POST -d 'username=admin&password=admin' http://portal.larkfield-medical.local/admin/");
+  assert.equal(ok.visited.view, 'admin-dash');
+  assert.ok(ok.lines.join('\n').includes(S.FLAG));
+  const bad = S.runCommand('curl -X POST -d "username=admin&password=nope" /admin/');
+  assert.equal(bad.visited.view, 'admin-fail');
+  assert.ok(!bad.lines.join('\n').includes(S.FLAG));
+  assert.equal(S.runCommand('curl -d "username=admin&password=admin" /admin/').visited.view, 'admin-dash');
+  assert.deepEqual(S.runCommand('curl -X PUT /').lines, ["curl: this lab's curl supports GET, HEAD (-I) and POST (-d)"]);
 });

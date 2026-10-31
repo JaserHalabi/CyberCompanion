@@ -2,7 +2,7 @@
 
 **Note: This project is currently a Work In Progress (WIP).**
 
-CyberCompanion is an interactive, fully offline desktop application built with Electron. It teaches web application security through hands-on tool tutorials, built-in practice labs, and in-app simulators, with a red-team learning path and a separate blue-team section. Nothing is downloaded and nothing touches a real network target.
+CyberCompanion is an interactive, fully offline desktop application built with Electron. It teaches web application security through hands-on tool tutorials, built-in practice labs, and in-app simulators and labs, with a red-team learning path and a separate blue-team section. Nothing is downloaded and nothing touches a real network target.
 
 Created by **Jaser Halabi**
 [LinkedIn Profile](https://www.linkedin.com/in/jaser-halabi/)
@@ -20,7 +20,7 @@ Created by **Jaser Halabi**
   - Hydra brute-forcing
   - Security Misconfiguration (OWASP A02:2025)
 
-  Each module has a concept explanation, an analogy, a hands-on tutorial, and a reference table, plus an interactive tutorial overlay and an in-app simulator (terminal-style Nmap, Hydra and sqlmap simulators, an XSS sandbox, and a Burp-style intercept panel).
+  Each module has a concept explanation, an analogy, a hands-on tutorial, and a reference table, plus an interactive tutorial overlay. Most modules also include an in-app simulator (terminal-style Nmap, Hydra and sqlmap simulators and a Burp-style intercept panel); module 07 (Security Misconfiguration) has its own practice lab instead.
 - **Blue-team section** (B1-B3):
   - **SOC Analyst Simulator**: triage streaming log alerts, flag real threats, and pick the right remediation.
   - **Network Traffic Analyst**: a Wireshark/tcpdump tutorial with a packet-capture lab and display-filter practice.

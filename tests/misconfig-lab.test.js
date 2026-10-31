@@ -36,3 +36,21 @@ test('misconfig-lab.html inline scripts never contain a literal closing script t
   assert.ok(blocks.length >= 1, 'has an inline script');
   for (const b of blocks) assert.ok(!b[1].includes('</script'), 'inline script body contains </script');
 });
+
+test('every data-href in misconfig-lab.html resolves to a real (non-debug) view', () => {
+  const S = require('../lab-misconfig.js');
+  const hrefs = [...read().matchAll(/data-href="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(hrefs.length > 10);
+  for (const h of hrefs) {
+    const u = S.parseUrl(h);
+    assert.ok(u, h);
+    const r = S.request(u.path, { query: u.query });
+    assert.notEqual(r.view, 'debug', h);
+  }
+});
+
+test('adminLogin does not push a duplicate history entry', () => {
+  const html = read();
+  assert.ok(!html.includes(".replace(/^in /,'in ')"));
+  assert.match(html, /if\(current&&current!==displayUrl\(S\.HOST,'\/admin\/',''\)\)history_\.push\(current\)/);
+});

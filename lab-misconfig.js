@@ -117,14 +117,32 @@
     return shell('<h1>Forbidden</h1>\n<p>You don\'t have permission to access ' + esc(path) + ' on this server.</p>\n<address>' + esc(SERVER) + ' Server at ' + HOST + ' Port 80</address>', '403 Forbidden');
   }
 
-  // Returns { status, view, type, body }
+  const PAGES = {
+    '/prescriptions.php': { title: 'Repeat prescriptions', paras: ['Order the medicines you take regularly. Please allow two working days before you collect from your chosen pharmacy.', 'To order a repeat, sign in with your patient account or hand a request slip to reception.'] },
+    '/results.php': { title: 'Test results', paras: ['Results are usually back within five working days. Sign in to your patient account to view yours.', 'If you have not heard from us after ten working days, please call reception.'] },
+    '/contact.php': { title: 'Contact us', paras: ['Larkfield Medical Practice, 14 Mill Lane, Larkfield.', 'Reception: 01632 960 418. Out of hours: 01632 960 000. For anything urgent, call 999.'] },
+    '/privacy.php': { title: 'Privacy notice', paras: ['We keep your health records secure and share them only with the people involved in your care.', 'To ask what we hold about you, write to the practice manager at the address on our contact page.'] },
+    '/accessibility.php': { title: 'Accessibility', paras: ['We want everyone to be able to use this portal. It works with screen readers and can be enlarged with your browser zoom.', 'If you have trouble using any part of it, please tell reception and we will help.'] }
+  };
+
+  function pageBody(pg) {
+    return shell('<h1>' + esc(pg.title) + '</h1>\n' + pg.paras.map((t) => '<p>' + esc(t) + '</p>').join('\n'), pg.title);
+  }
+
+  function patientLoginBody(failed) {
+    return shell('<h1>Patient sign-in</h1>\n' +
+      (failed ? '<p class="error">Your details could not be verified. Please contact reception.</p>\n' : '') +
+      '<form method="post" action="/login.php"><input name="nhs"><input name="dob"><button>Sign in</button></form>', 'Patient sign-in');
+  }
+
+  // Returns { status, view, type, body, page? }
   function route(path, method, query, form) {
     const p = path;
     if (p === '/' || p === '/index.php') return { status: 200, view: 'home', type: 'text/html', body: homeBody() };
     if (p === '/robots.txt') return { status: 200, view: 'robots', type: 'text/plain', body: ROBOTS };
     if (p === '/backup' || p === '/backup/') return { status: 200, view: 'listing', type: 'text/html', body: listingBody() };
     if (p === '/backup/config.php.bak') return { status: 200, view: 'file', type: 'text/plain', body: CONFIG_BAK };
-    if (p.startsWith('/backup/')) return { status: 403, view: 'forbidden', type: 'text/html', body: forbiddenBody(p) };
+    if (p === '/backup/portal-2026-09-30.sql.gz' || p === '/backup/old' || p.startsWith('/backup/old/')) return { status: 403, view: 'forbidden', type: 'text/html', body: forbiddenBody(p) };
     if (p === '/admin' || p === '/admin/') {
       if (method === 'POST') {
         const ok = form && form.username === ADMIN_USER && form.password === ADMIN_PASS;
@@ -134,6 +152,12 @@
       }
       return { status: 200, view: 'admin-login', type: 'text/html', body: adminLoginBody(false) };
     }
+    if (p === '/login.php') {
+      return method === 'POST'
+        ? { status: 200, view: 'patient-login-fail', type: 'text/html', body: patientLoginBody(true) }
+        : { status: 200, view: 'patient-login', type: 'text/html', body: patientLoginBody(false) };
+    }
+    if (PAGES[p]) return { status: 200, view: 'page', type: 'text/html', body: pageBody(PAGES[p]), page: PAGES[p] };
     if (p === '/appointments.php') {
       const params = new URLSearchParams(query || '');
       const id = params.get('id');
@@ -174,7 +198,8 @@
       statusText: STATUS_TEXT[r.status],
       headers,
       body: method === 'HEAD' ? '' : r.body,
-      view: r.view
+      view: r.view,
+      page: r.page
     };
   }
 
@@ -187,22 +212,58 @@
     return { url: u };
   }
 
+  const CURL_VALUE_SHORT = 'XHdoAbu';
+  const CURL_VALUE_LONG = ['--request', '--header', '--data', '--data-raw', '--data-binary', '--data-urlencode', '--output', '--user-agent', '--cookie', '--user'];
+
   function curlCmd(args) {
     let headersOnly = false;
+    let include = false;
+    let method = null;
+    let data = null;
     let target = null;
-    args.forEach((a) => {
-      if (a === '-I' || a === '--head') headersOnly = true;
-      else if (a.startsWith('-') && a.length > 1) { /* other flags ignored */ }
-      else if (target === null) target = a;
-    });
-    if (target === null) return { lines: ["curl: try 'curl --help' for more information"] };
+    const CURL_USAGE = ["curl: try 'curl --help' for more information"];
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (a.startsWith('--') && a.length > 2) {
+        if (a === '--head') headersOnly = true;
+        else if (a === '--include') include = true;
+        else if (CURL_VALUE_LONG.includes(a)) {
+          const v = args[++i];
+          if (a === '--request') method = v;
+          else if (a.startsWith('--data')) data = v === undefined ? '' : v;
+        }
+      } else if (a.startsWith('-') && a.length > 1) {
+        for (let j = 1; j < a.length; j++) {
+          const c = a[j];
+          if (c === 'I') headersOnly = true;
+          else if (c === 'i') include = true;
+          else if (CURL_VALUE_SHORT.includes(c)) {
+            const rest = a.slice(j + 1);
+            const v = rest !== '' ? rest : args[++i];
+            if (c === 'X') method = v;
+            else if (c === 'd') data = v === undefined ? '' : v;
+            break;
+          }
+        }
+      } else if (target === null) target = a;
+    }
+    if (target === null) return { lines: CURL_USAGE };
     const t = resolveTarget(target);
-    if (t.error === 'empty') return { lines: ["curl: try 'curl --help' for more information"] };
+    if (t.error === 'empty') return { lines: CURL_USAGE };
     if (t.error === 'host') return { lines: ['curl: (6) Could not resolve host: ' + t.host] };
-    const res = request(t.url.path, { method: headersOnly ? 'HEAD' : 'GET', query: t.url.query });
-    const lines = headersOnly
-      ? ['HTTP/1.1 ' + res.status + ' ' + res.statusText].concat(res.headers.map((h) => h[0] + ': ' + h[1]))
-      : res.body.replace(/\n$/, '').split('\n');
+    let m = method === null || method === undefined ? (data !== null ? 'POST' : 'GET') : String(method).toUpperCase();
+    if (m === 'HEAD') headersOnly = true;
+    else if (m !== 'GET' && m !== 'POST') return { lines: ["curl: this lab's curl supports GET, HEAD (-I) and POST (-d)"] };
+    if (headersOnly) m = 'HEAD';
+    const form = {};
+    if (data !== null) new URLSearchParams(data).forEach((v, k) => { form[k] = v; });
+    const res = request(t.url.path, { method: m, query: t.url.query, form });
+    const headLines = ['HTTP/1.1 ' + res.status + ' ' + res.statusText].concat(res.headers.map((h) => h[0] + ': ' + h[1]));
+    const bodyLines = res.body.replace(/\n$/, '').split('\n');
+    let lines;
+    if (headersOnly) lines = headLines;
+    else if (include) lines = headLines.concat([''], bodyLines);
+    else lines = bodyLines;
     return { lines, visited: { path: t.url.path, view: res.view, headersOnly } };
   }
 
@@ -265,15 +326,32 @@
       'Available commands:',
       '  curl <url>                              fetch a page and print the body',
       '  curl -I <url>                           fetch only the response headers',
+      '  curl -X POST -d "a=b" <url>             send a form (POST)',
       '  gobuster dir -u <url> -w common.txt     look for hidden directories and files',
       '  clear                                   clear the terminal',
       '  help                                    show this list'
     ];
   }
 
+  // Splits on whitespace; single or double quotes group words (quotes removed).
+  function tokenise(str) {
+    const out = [];
+    let cur = '';
+    let has = false;
+    let quote = null;
+    for (const ch of str) {
+      if (quote) { if (ch === quote) quote = null; else cur += ch; }
+      else if (ch === '"' || ch === "'") { quote = ch; has = true; }
+      else if (/\s/.test(ch)) { if (has || cur) out.push(cur); cur = ''; has = false; }
+      else cur += ch;
+    }
+    if (has || cur) out.push(cur);
+    return out;
+  }
+
   function runCommand(line) {
     try {
-      const parts = String(line === undefined || line === null ? '' : line).trim().split(/\s+/).filter(Boolean);
+      const parts = tokenise(String(line === undefined || line === null ? '' : line));
       if (!parts.length) return { lines: [] };
       const cmd = parts[0];
       const args = parts.slice(1);

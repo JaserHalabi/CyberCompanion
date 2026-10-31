@@ -56,6 +56,13 @@
 .lk-foot { background: #1d3f52; color: #c4d4dc; font-size: 12px; }
 .lk-foot-in { display: flex; flex-wrap: wrap; gap: 6px 22px; max-width: 980px; margin: 0 auto; padding: 14px 24px; }
 .lk-foot a { color: #fff; }
+.lk-form { max-width: 360px; background: #fff; border: 1px solid #d9e2e0; border-radius: 6px; padding: 18px; }
+.lk-form label { display: block; font-size: 12.5px; color: #5b6d75; margin: 10px 0 4px; }
+.lk-form input { width: 100%; padding: 8px 10px; border: 1px solid #b9c7c4; border-radius: 4px; font: inherit; }
+.lk-form .lk-btn { margin-top: 16px; }
+.lk-formerr { display: none; padding: 9px 11px; background: #fdecec; border: 1px solid #f1b8b8; border-radius: 4px; color: #9b1c1c; font-size: 12.5px; }
+.lk-formerr.show { display: block; }
+.lk-page p { margin-bottom: 10px; max-width: 560px; }
 .lk-crumb { font-size: 12.5px; color: #5b6d75; margin-bottom: 10px; }
 .lk-page h1 { font-size: 22px; font-weight: 600; color: #1d3f52; margin-bottom: 12px; }
 .lk-appt { display: flex; gap: 16px; align-items: flex-start; max-width: 560px; background: #fff; border: 1px solid #d9e2e0; border-left: 4px solid #2a7d68; border-radius: 6px; padding: 16px 18px; margin-bottom: 14px; }
@@ -272,6 +279,61 @@
                 <p>Need to cancel? Please give us at least 24 hours' notice so the slot can go to someone else.</p>
               </main>
               <footer class="lk-foot"><div class="lk-foot-in"><span>&copy; 2026 Larkfield Medical Practice, 14 Mill Lane, Larkfield</span><span>Portal powered by ClinicDesk</span></div></footer>
+            </div>
+          </div>
+
+          <!-- Clinic information pages (prescriptions, results, contact, privacy, accessibility) -->
+          <div class="view fill" data-view="page">
+            <div class="lk">
+              <header class="lk-top"><div class="lk-top-in">
+                <span class="lk-mark"><svg viewBox="0 0 20 20" fill="#fff"><path d="M10 2c-3 3.2-5 6.1-5 8.6A5 5 0 0 0 10 15.6a5 5 0 0 0 5-5C15 8.1 13 5.2 10 2z" opacity=".95"/><path d="M9.3 9h1.4v9H9.3z"/></svg></span>
+                <span class="lk-name">Larkfield Medical Practice<small>Patient portal</small></span>
+                <span class="lk-top-r">Reception<b>01632 960 418</b></span>
+              </div></header>
+              <nav class="lk-nav"><div class="lk-nav-in">
+                <a href="#" data-href="/">Home</a>
+                <a href="#" data-href="/appointments.php?id=1">Appointments</a>
+                <a href="#" data-href="/prescriptions.php">Prescriptions</a>
+                <a href="#" data-href="/results.php">Test results</a>
+                <a href="#" data-href="/contact.php">Contact us</a>
+                <a href="#" data-href="/login.php" class="signin">Patient sign-in</a>
+              </div></nav>
+              <main class="lk-main lk-page">
+                <div class="lk-crumb"><a href="#" data-href="/">Home</a> &rsaquo; <span id="pageCrumb"></span></div>
+                <h1 id="pageTitle"></h1>
+                <div id="pageBodyText"></div>
+              </main>
+              <footer class="lk-foot"><div class="lk-foot-in"><span>&copy; 2026 Larkfield Medical Practice, 14 Mill Lane, Larkfield</span><a href="#" data-href="/privacy.php">Privacy notice</a><a href="#" data-href="/accessibility.php">Accessibility</a><span>Portal powered by ClinicDesk</span></div></footer>
+            </div>
+          </div>
+
+          <!-- Patient sign-in (never succeeds) -->
+          <div class="view fill" data-view="patient-login">
+            <div class="lk">
+              <header class="lk-top"><div class="lk-top-in">
+                <span class="lk-mark"><svg viewBox="0 0 20 20" fill="#fff"><path d="M10 2c-3 3.2-5 6.1-5 8.6A5 5 0 0 0 10 15.6a5 5 0 0 0 5-5C15 8.1 13 5.2 10 2z" opacity=".95"/><path d="M9.3 9h1.4v9H9.3z"/></svg></span>
+                <span class="lk-name">Larkfield Medical Practice<small>Patient portal</small></span>
+                <span class="lk-top-r">Reception<b>01632 960 418</b></span>
+              </div></header>
+              <nav class="lk-nav"><div class="lk-nav-in">
+                <a href="#" data-href="/">Home</a>
+                <a href="#" data-href="/appointments.php?id=1">Appointments</a>
+                <a href="#" data-href="/prescriptions.php">Prescriptions</a>
+                <a href="#" data-href="/results.php">Test results</a>
+                <a href="#" data-href="/contact.php">Contact us</a>
+                <a href="#" data-href="/login.php" class="signin">Patient sign-in</a>
+              </div></nav>
+              <main class="lk-main lk-page">
+                <div class="lk-crumb"><a href="#" data-href="/">Home</a> &rsaquo; Patient sign-in</div>
+                <h1>Patient sign-in</h1>
+                <div class="lk-form">
+                  <div class="lk-formerr" id="patientErr">Your details could not be verified. Please contact reception.</div>
+                  <label for="patientId">NHS number</label><input id="patientId" type="text" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')patientLogin()">
+                  <label for="patientDob">Date of birth</label><input id="patientDob" type="text" placeholder="DD/MM/YYYY" autocomplete="off" onkeydown="if(event.key==='Enter')patientLogin()">
+                  <button class="lk-btn" onclick="patientLogin()">Sign in</button>
+                </div>
+              </main>
+              <footer class="lk-foot"><div class="lk-foot-in"><span>&copy; 2026 Larkfield Medical Practice, 14 Mill Lane, Larkfield</span><a href="#" data-href="/privacy.php">Privacy notice</a><a href="#" data-href="/accessibility.php">Accessibility</a><span>Portal powered by ClinicDesk</span></div></footer>
             </div>
           </div>
 
@@ -523,6 +585,7 @@ var TAB={
   appointments:{t:'Appointments - Larkfield Medical Practice',i:'L',c:'#2a7d68'},
   listing:{t:'Index of /backup',i:'',c:'#9aa0a6'},
   forbidden:{t:'403 Forbidden',i:'',c:'#9aa0a6'},
+  'patient-login':{t:'Patient sign-in - Larkfield Medical Practice',i:'L',c:'#2a7d68'},
   admin:{t:'ClinicDesk - Sign in',i:'C',c:'#3b6fd4'},
   'admin-dash':{t:'ClinicDesk - Dashboard',i:'C',c:'#3b6fd4'}
 };
@@ -551,7 +614,7 @@ function renderDebug(res,path,query){
   $('dbgStatus').textContent=res.status+' '+res.statusText;
   $('dbgClass').textContent=cls;
   $('dbgMsg').textContent=msg;
-  $('dbgLoc').textContent=(lines[2]||'').replace(/^in /,'in ');
+  $('dbgLoc').textContent=lines[2]||'';
   $('dbgReq').textContent='GET '+path+(query?'?'+query:'');
   function section(head){
     var i=lines.indexOf(head),out=[];
@@ -591,7 +654,20 @@ function render(res,host,path,query){
   if(v==='home'||v==='appointments'||v==='listing'||v==='forbidden'||v==='admin-dash'){
     var t=TAB[v];setTab(t.t,t.i,t.c);
   }
-  if(v==='appointments'){
+  if(v==='page'){
+    var pg=res.page||{title:'',paras:[]};
+    $('pageCrumb').textContent=pg.title;
+    $('pageTitle').textContent=pg.title;
+    var pb=$('pageBodyText');
+    pb.textContent='';
+    pg.paras.forEach(function(t){var e=document.createElement('p');e.textContent=t;pb.appendChild(e);});
+    setTab(pg.title+' - Larkfield Medical Practice','L','#2a7d68');
+    show('page');
+  }else if(v==='patient-login'||v==='patient-login-fail'){
+    $('patientErr').classList.toggle('show',v==='patient-login-fail');
+    var t2=TAB['patient-login'];setTab(t2.t,t2.i,t2.c);
+    show('patient-login');
+  }else if(v==='appointments'){
     var id=new URLSearchParams(query||'').get('id');
     $('apptRef').textContent='#'+(id===null?'1':id);
     show('appointments');
@@ -641,10 +717,19 @@ function navigate(url){load(url,true);}
 function goBack(){if(history_.length)load(history_.pop(),false);}
 function reloadPage(){load(current,false);}
 
+function patientLogin(){
+  var res=S.request('/login.php',{method:'POST',form:{nhs:$('patientId').value,dob:$('patientDob').value}});
+  if(current&&current!==displayUrl(S.HOST,'/login.php',''))history_.push(current);
+  current=displayUrl(S.HOST,'/login.php','');
+  $('addrInput').value=current;
+  render(res,S.HOST,'/login.php','');
+  seen({source:'browser',view:res.view,path:'/login.php',headersOnly:false});
+}
+
 function adminLogin(){
   var form={username:$('adminUser').value,password:$('adminPass').value};
   var res=S.request('/admin/',{method:'POST',form:form});
-  if(current)history_.push(current);
+  if(current&&current!==displayUrl(S.HOST,'/admin/',''))history_.push(current);
   current=displayUrl(S.HOST,'/admin/','');
   $('addrInput').value=current;
   render(res,S.HOST,'/admin/','');
@@ -716,6 +801,8 @@ function resetLab(){
   $('adminUser').value='';
   $('adminPass').value='';
   $('adminErr').classList.remove('show');
+  $('patientId').value='';
+  $('patientDob').value='';
   history_=[];
   current='';
   load('/',false);
