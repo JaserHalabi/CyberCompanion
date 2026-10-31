@@ -20,7 +20,8 @@ const MODULE_IDS = loadModuleIds();
 
 const LAB_FLAGS = ['requiresSQLiLab', 'requiresSQLiUnionLab', 'requiresXssReflectedLab', 'requiresXssStoredLab',
   'requiresXssDomLab', 'requiresHeaderManipulation', 'requiresCookieManipulation',
-  'requiresPriceTampering', 'requiresBurpLab', 'requiresMisconfigLab'];
+  'requiresPriceTampering', 'requiresBurpLab', 'requiresMisconfigLab',
+  'requiresMisconfigHeadersLab', 'requiresMisconfigDebugLab', 'requiresMisconfigFilesLab', 'requiresMisconfigCredsLab'];
 
 test('tutorials.json: every tutorial is structurally valid and names a real module', () => {
   for (const [key, tut] of Object.entries(tutorials)) {
@@ -106,12 +107,44 @@ test('preload.js bridge channels equal main.js ipcMain handle channels', () => {
   assert.deepEqual([...handled, ...labKeys].sort(), bridge);
 });
 
-test('misconfig lab is wired through main, preload and renderer', () => {
+const MISCONFIG_LABS = [
+  { id: 'headers', suffix: 'Headers', name: 'Leaky Headers Lab', label: 'Launch Leaky Headers Lab' },
+  { id: 'debug', suffix: 'Debug', name: 'Debug Mode Lab', label: 'Launch Debug Mode Lab' },
+  { id: 'files', suffix: 'Files', name: 'Exposed Backup Files Lab', label: 'Launch Exposed Backup Files Lab' },
+  { id: 'creds', suffix: 'Creds', name: 'Default Credentials Lab', label: 'Launch Default Credentials Lab' },
+  { id: 'challenge', suffix: '', name: 'Security Misconfiguration Challenge', label: 'Launch Security Misconfiguration Challenge' }
+];
+
+test('misconfig labs are wired through main, preload and renderer', () => {
   const main = read('main.js');
-  assert.ok(main.includes("'lab:openMisconfigLab'") && main.includes("'misconfig-lab.html'"));
-  assert.ok(read('preload.js').includes("openMisconfigLab: () => ipcRenderer.invoke('lab:openMisconfigLab')"));
-  assert.ok(/flag:\s*'requiresMisconfigLab',\s*fn:\s*'openMisconfigLab'/.test(rendererSrc));
-  assert.ok(rendererSrc.includes('tut.requiresMisconfigLab'));
+  const preload = read('preload.js');
+  for (const l of MISCONFIG_LABS) {
+    const fn = 'openMisconfig' + l.suffix + 'Lab';
+    const flag = 'requiresMisconfig' + l.suffix + 'Lab';
+    const ch = 'lab:' + fn;
+    const row = new RegExp("'" + ch + "':\\s*\\['misconfig-lab\\.html',\\s*'" + l.name + " — CyberCompanion',\\s*'" + l.id + "'\\]");
+    assert.ok(row.test(main), ch + ' row');
+    assert.ok(preload.includes(fn + ": () => ipcRenderer.invoke('" + ch + "')"), fn + ' preload');
+    assert.ok(new RegExp("flag:\\s*'" + flag + "',\\s*fn:\\s*'" + fn + "',\\s*label:\\s*'" + l.label + "'").test(rendererSrc), flag + ' map');
+    assert.ok(rendererSrc.includes('tut.' + flag + ') {'), flag + ' startTutorial');
+    assert.ok(rendererSrc.includes('window.labAPI.' + fn + '()'), fn + ' call');
+  }
+});
+
+test('openLabWindow keys windows by file and lab id', () => {
+  const main = read('main.js');
+  assert.ok(main.includes('function openLabWindow(file, title, lab)'));
+  assert.ok(main.includes('lab ? { query: { lab } } : undefined'));
+  assert.ok(main.includes("file + (lab ? '?' + lab : '')"));
+});
+
+test('tutorials.json: misconfig entries are in order with the right names', () => {
+  const keys = Object.keys(tutorials).filter((k) => tutorials[k].module === 'misconfig');
+  assert.deepEqual(keys, ['misconfig-headers-lab', 'misconfig-debug-lab', 'misconfig-files-lab', 'misconfig-creds-lab', 'misconfig-lab']);
+  keys.forEach((k, i) => {
+    assert.equal(tutorials[k].name, MISCONFIG_LABS[i].name);
+    assert.equal(tutorials[k]['requiresMisconfig' + MISCONFIG_LABS[i].suffix + 'Lab'], true);
+  });
 });
 
 // ── Simulator dispatch ──────────────────────────────────────────────────────

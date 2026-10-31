@@ -17,10 +17,34 @@
     "description": "A wishlist app writes the URL fragment into the page with innerHTML. See why script tags stay inert and event handlers do not.",
     "requiresXssDomLab": true
   },
-  "misconfig-lab": {
-    "name": "Security Misconfiguration Lab",
+  "misconfig-headers-lab": {
+    "name": "Leaky Headers Lab",
     "module": "misconfig",
-    "description": "Break into the Larkfield Medical Practice portal through its settings: exposed files, a debug page and a default admin login, with no exploit code needed.",
+    "description": "Read the headers a server sends back and spot what they give away about its software.",
+    "requiresMisconfigHeadersLab": true
+  },
+  "misconfig-debug-lab": {
+    "name": "Debug Mode Lab",
+    "module": "misconfig",
+    "description": "Make a page crash on purpose and see how leftover debug mode shows strangers how the site is built.",
+    "requiresMisconfigDebugLab": true
+  },
+  "misconfig-files-lab": {
+    "name": "Exposed Backup Files Lab",
+    "module": "misconfig",
+    "description": "Follow a hint file to an open folder and a forgotten backup that contains a database password.",
+    "requiresMisconfigFilesLab": true
+  },
+  "misconfig-creds-lab": {
+    "name": "Default Credentials Lab",
+    "module": "misconfig",
+    "description": "Find out which product runs an admin panel and see why its factory-default login is dangerous.",
+    "requiresMisconfigCredsLab": true
+  },
+  "misconfig-lab": {
+    "name": "Security Misconfiguration Challenge",
+    "module": "misconfig",
+    "description": "Break into the Larkfield Medical Practice portal through its settings by chaining all four misconfigurations, with lighter hints and no exploit code needed.",
     "requiresMisconfigLab": true
   },
   "nmap-basic": {

@@ -434,7 +434,7 @@ const MODULES = [
   analogy: { emoji: '🏢', text: `Imagine moving into a brand-new office building. The architecture is sound, the locks are rated, the alarm system works — but the builder left the master key under the doormat and taped a copy of the floor plan to the front door "just until the client gets settled in." Nobody ever came back to remove either one. The building is still, technically, secure by design. In practice, anyone who walks up and looks under the mat owns the place. Misconfiguration is exactly that gap between the security a system is <em>capable</em> of and the security it was actually left with.` },
 
   steps: [
-    { title: 'What You Need', desc: 'Nothing exotic — <code>curl</code>, a browser, and (optionally) <code>gobuster</code> and <code>nikto</code>, all preinstalled on Kali Linux. Everything below is practised end-to-end in the Security Misconfiguration Lab in the Interactive Challenges list, which simulates a real clinic portal offline — no setup required.', code: null },
+    { title: 'What You Need', desc: 'Nothing exotic — <code>curl</code>, a browser, and (optionally) <code>gobuster</code> and <code>nikto</code>, all preinstalled on Kali Linux. Everything below is practised in five labs in the Interactive Challenges list: the <strong>Leaky Headers Lab</strong>, the <strong>Debug Mode Lab</strong>, the <strong>Exposed Backup Files Lab</strong>, the <strong>Default Credentials Lab</strong> and the <strong>Security Misconfiguration Challenge</strong>. They simulate a real clinic portal offline — no setup required.', code: null },
     { title: 'Read the Response Headers', desc: 'Before anything else, look at what the server volunteers about itself. <code>curl -I</code> sends a <code>HEAD</code> request and prints only the response headers — fast, and it never downloads the body.', code: { lang: 'bash', text: 'curl -I https://target.example/' } },
     { title: 'Look for Version Banners and What They Imply', desc: 'A <code>Server</code> header like <code>Apache/2.4.49 (Ubuntu)</code> names the exact web server build. That is a real, known-vulnerable build: it is affected by <strong>CVE-2021-41773</strong>, a path traversal flaw that let unauthenticated requests escape the web root and read (or in some configurations execute) files outside it — exploitable when the default <code>Require all denied</code> on the filesystem root has been relaxed, and patched in 2.4.50/2.4.51. An <code>X-Powered-By: PHP/7.4.3</code> header is just as telling: PHP 7.4 reached end-of-life in November 2022, so a server still advertising it is running years without security patches. Neither header is itself the vulnerability — they\'re a signpost telling you exactly which CVE list to check next.', code: null },
     { title: 'Check robots.txt and sitemap.xml', desc: 'These files are meant to steer search-engine crawlers, but they\'re public by definition — and site owners sometimes use <code>Disallow</code> to hide a path from search results instead of actually restricting access to it. A <code>Disallow</code> line is a map of what someone didn\'t want indexed, not a lock.', code: { lang: 'bash', text: 'curl https://target.example/robots.txt\ncurl https://target.example/sitemap.xml' } },
@@ -444,7 +444,7 @@ const MODULES = [
     { title: 'Try Default Credentials', desc: 'Many admin panels, IoT devices, and self-hosted apps ship with a documented default login that\'s meant to be changed on first use — and often isn\'t. Check the vendor\'s own documentation, or a maintained default-credential list, before trying anything. <strong>Only ever try this against a system you own or are explicitly authorised to test</strong> — on an unauthorised target, even trying "admin/admin" once is unlawful access.', code: null },
     { title: 'Scan for Common Misconfigurations', desc: '<code>nikto</code> automates a lot of the checks above in one pass — outdated server software, dangerous files, missing security headers, and known default files — against a single target.', code: { lang: 'bash', text: 'nikto -h https://target.example' } },
     { title: 'Common Mistakes', desc: '<strong>1)</strong> Stopping at the first finding — a stray <code>robots.txt</code> entry or one missing header is a lead, not the whole picture; chain it with what else the target exposes.<br><br><strong>2)</strong> Assuming a version banner is accurate — some administrators deliberately alter or spoof it, so treat it as a strong hint, not a guarantee, and confirm behaviourally where possible.<br><br><strong>3)</strong> Brute-forcing default credentials against a target you don\'t have explicit authorisation to test — it is both unlawful and, on a real account-lockout policy, likely to lock out the legitimate admin.<br><br><strong>4)</strong> Ignoring a 403 on a directory as "nothing here" — a forbidden listing often confirms the path exists (some servers answer 403 for everything, so treat it as a lead, not proof) and is worth trying known filenames under it directly.', code: null },
-    { title: 'Try It — Security Misconfiguration Lab', desc: 'Launch the <strong>Security Misconfiguration Lab</strong> from Interactive Challenges below. It drops you in front of <strong>Larkfield Medical Practice</strong>\'s patient portal with a simulated browser, address bar, and terminal — no setup, entirely offline. The walkthrough is a five-step chain: <strong>(1)</strong> run <code>curl -I</code> against the portal and read the <code>Server</code>/<code>X-Powered-By</code> banners and the missing security headers; <strong>(2)</strong> trigger an error page (for example <code>/appointments.php?id=abc</code>) and read the debug output, which confirms <code>APP_DEBUG=true</code> and leaks file paths; <strong>(3)</strong> read <code>robots.txt</code> or run <code>gobuster</code> to find <code>/backup/</code>, where directory listing is enabled; <strong>(4)</strong> open <code>config.php.bak</code> to read the database credentials and the note that the admin login is still the default; <strong>(5)</strong> sign in to <code>/admin/</code> with that default login and capture the flag on the ClinicDesk admin dashboard. Each step only unlocks once the previous one is actually completed.', code: null },
+    { title: 'Try It — Four Guided Labs and a Challenge', desc: 'Launch the labs from Interactive Challenges below. Each one puts you in front of <strong>Larkfield Medical Practice</strong>\'s patient portal with a simulated browser, address bar and terminal — no setup, entirely offline. The four guided labs each teach <strong>one</strong> misconfiguration and highlight what to look for: <strong>Leaky Headers Lab</strong> (run <code>curl -I</code> and read what the server reveals about itself), <strong>Debug Mode Lab</strong> (cause an error page and read the debug details it shows), <strong>Exposed Backup Files Lab</strong> (follow <code>robots.txt</code> to an open folder and a forgotten backup file) and <strong>Default Credentials Lab</strong> (find out what runs the admin panel and sign in with its default login). When you are comfortable, finish with the <strong>Security Misconfiguration Challenge</strong>: it chains all four steps together with lighter hints and ends with the flag on the admin dashboard. Each step only unlocks once the previous one is done.', code: null },
     { title: 'Legal Use Only', desc: 'Only probe headers, hidden paths, backup files, and default credentials on systems you <strong>own</strong> or are <strong>explicitly authorised</strong> to test — or the built-in lab above. Scanning or logging into someone else\'s system without permission is illegal, even when the misconfiguration made it easy.', code: null }
   ],
 
@@ -1025,7 +1025,11 @@ function renderModule(mod) {
         { flag: 'requiresXssReflectedLab',     fn: 'openXssReflectedLab',       label: 'Launch Reflected XSS Lab' },
         { flag: 'requiresXssStoredLab',        fn: 'openXssStoredLab',          label: 'Launch Stored XSS Lab' },
         { flag: 'requiresXssDomLab',           fn: 'openXssDomLab',             label: 'Launch DOM-based XSS Lab' },
-        { flag: 'requiresMisconfigLab',        fn: 'openMisconfigLab',          label: 'Launch Security Misconfiguration Lab' },
+        { flag: 'requiresMisconfigHeadersLab', fn: 'openMisconfigHeadersLab', label: 'Launch Leaky Headers Lab' },
+        { flag: 'requiresMisconfigDebugLab', fn: 'openMisconfigDebugLab', label: 'Launch Debug Mode Lab' },
+        { flag: 'requiresMisconfigFilesLab', fn: 'openMisconfigFilesLab', label: 'Launch Exposed Backup Files Lab' },
+        { flag: 'requiresMisconfigCredsLab', fn: 'openMisconfigCredsLab', label: 'Launch Default Credentials Lab' },
+        { flag: 'requiresMisconfigLab',        fn: 'openMisconfigLab',          label: 'Launch Security Misconfiguration Challenge' },
         { flag: 'requiresHeaderManipulation',  fn: 'openHeaderManipulationLab', label: 'Launch Header Manipulation Lab' },
         { flag: 'requiresCookieManipulation',  fn: 'openCookieManipulationLab', label: 'Launch Cookie Manipulation Lab' },
         { flag: 'requiresPriceTampering',      fn: 'openPriceTamperingLab',     label: 'Launch Price Tampering Lab' },
@@ -1550,6 +1554,22 @@ function startTutorial(tutorialKey) {
   }
   if (tut.requiresXssDomLab) {
     if (window.labAPI && window.labAPI.openXssDomLab) window.labAPI.openXssDomLab();
+    return;
+  }
+  if (tut.requiresMisconfigHeadersLab) {
+    if (window.labAPI && window.labAPI.openMisconfigHeadersLab) window.labAPI.openMisconfigHeadersLab();
+    return;
+  }
+  if (tut.requiresMisconfigDebugLab) {
+    if (window.labAPI && window.labAPI.openMisconfigDebugLab) window.labAPI.openMisconfigDebugLab();
+    return;
+  }
+  if (tut.requiresMisconfigFilesLab) {
+    if (window.labAPI && window.labAPI.openMisconfigFilesLab) window.labAPI.openMisconfigFilesLab();
+    return;
+  }
+  if (tut.requiresMisconfigCredsLab) {
+    if (window.labAPI && window.labAPI.openMisconfigCredsLab) window.labAPI.openMisconfigCredsLab();
     return;
   }
   if (tut.requiresMisconfigLab) {

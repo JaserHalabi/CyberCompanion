@@ -25,7 +25,7 @@ Created by **Jaser Halabi**
   - **SOC Analyst Simulator**: triage streaming log alerts, flag real threats, and pick the right remediation.
   - **Network Traffic Analyst**: a Wireshark/tcpdump tutorial with a packet-capture lab and display-filter practice.
   - **Defenses**: one page collecting the fixes and mitigations for every attack covered in the red-team path.
-- **Six built-in offline practice labs**, each opened in its own window from the relevant module: a Burp Suite interception lab, a SQL injection lab, a price tampering lab, a cookie manipulation lab, an HTTP header manipulation lab, and a security misconfiguration lab. They are fully self-contained pages bundled with the app.
+- **Nine built-in offline practice labs**, each opened in its own window from the relevant module: a Burp Suite interception lab, a SQL injection lab, a price tampering lab, a cookie manipulation lab, an HTTP header manipulation lab, four guided security misconfiguration labs (leaky headers, debug mode, exposed backup files, default credentials) and a security misconfiguration challenge that chains them. They are fully self-contained pages bundled with the app.
 - **Terminal-style interface**: monospace UI with a collapsible sidebar, a home screen with a "continue" row that remembers your last module.
 - **Legal-use framing**: every tutorial states that the commands are for systems you own or the built-in labs. Wordlists and credentials are referenced, not shipped.
 

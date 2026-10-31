@@ -44,17 +44,22 @@ function registerIpcHandlers() {
     'lab:openXssReflectedLab':       ['xss-reflected-lab.html',      'Reflected XSS Lab — CyberCompanion'],
     'lab:openXssStoredLab':          ['xss-stored-lab.html',         'Stored XSS Lab — CyberCompanion'],
     'lab:openXssDomLab':             ['xss-dom-lab.html',            'DOM-based XSS Lab — CyberCompanion'],
-    'lab:openMisconfigLab':          ['misconfig-lab.html',          'Security Misconfiguration Lab — CyberCompanion']
+    'lab:openMisconfigHeadersLab':  ['misconfig-lab.html', 'Leaky Headers Lab — CyberCompanion', 'headers'],
+    'lab:openMisconfigDebugLab':      ['misconfig-lab.html', 'Debug Mode Lab — CyberCompanion', 'debug'],
+    'lab:openMisconfigFilesLab':      ['misconfig-lab.html', 'Exposed Backup Files Lab — CyberCompanion', 'files'],
+    'lab:openMisconfigCredsLab':      ['misconfig-lab.html', 'Default Credentials Lab — CyberCompanion', 'creds'],
+    'lab:openMisconfigLab':          ['misconfig-lab.html', 'Security Misconfiguration Challenge — CyberCompanion', 'challenge']
   };
-  Object.entries(LAB_WINDOWS).forEach(([channel, [file, title]]) => {
-    ipcMain.handle(channel, () => openLabWindow(file, title));
+  Object.entries(LAB_WINDOWS).forEach(([channel, [file, title, lab]]) => {
+    ipcMain.handle(channel, () => openLabWindow(file, title, lab));
   });
 }
 
-const openLabWindows = new Map(); // file -> BrowserWindow (one window per lab)
+const openLabWindows = new Map(); // file[?lab] -> BrowserWindow (one window per lab)
 
-function openLabWindow(file, title) {
-  const existing = openLabWindows.get(file);
+function openLabWindow(file, title, lab) {
+  const key = file + (lab ? '?' + lab : '');
+  const existing = openLabWindows.get(key);
   if (existing && !existing.isDestroyed()) {
     if (existing.isMinimized()) existing.restore();
     existing.focus();
@@ -67,9 +72,9 @@ function openLabWindow(file, title) {
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.setMenuBarVisibility(false);
-  win.loadFile(path.join(__dirname, file));
-  openLabWindows.set(file, win);
-  win.on('closed', () => openLabWindows.delete(file));
+  win.loadFile(path.join(__dirname, file), lab ? { query: { lab } } : undefined);
+  openLabWindows.set(key, win);
+  win.on('closed', () => openLabWindows.delete(key));
   return true;
 }
 
