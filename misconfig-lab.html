@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Misconfiguration Lab - CyberCompanion</title>
+<link rel="stylesheet" href="lab-shell.css">
+<link rel="stylesheet" href="lab-sqli.css">
+<style>
+/* ─── Browser: editable omnibox ─── */
+.br-omnibox:focus-within { background: #fff; box-shadow: 0 0 0 2px #a8c7fa; }
+.br-addr { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font: inherit; color: #202124; }
+.br-btn.click { cursor: pointer; }
+.br-btn.click:hover { background: #ebedef; }
+.view { display: none; min-height: 100%; }
+.view.show { display: block; }
+.view.fill.show { display: flex; flex-direction: column; }
+.view.fill > * { flex: 1; }
+
+/* ─── Larkfield Medical Practice (portal.larkfield-medical.local) ─── */
+.lk { min-height: 100%; display: flex; flex-direction: column; background: #f4f7f6; color: #1d2b33; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+.lk a { color: #1b5f8c; }
+.lk-top { background: #fff; border-bottom: 1px solid #d9e2e0; }
+.lk-top-in { display: flex; align-items: center; gap: 12px; max-width: 980px; margin: 0 auto; padding: 14px 24px; }
+.lk-mark { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: #2a7d68; display: grid; place-items: center; }
+.lk-mark svg { width: 20px; height: 20px; }
+.lk-name { font-size: 18px; font-weight: 600; color: #1d3f52; line-height: 1.2; }
+.lk-name small { display: block; font-size: 12px; font-weight: 400; color: #5b6d75; }
+.lk-top-r { margin-left: auto; text-align: right; font-size: 12.5px; color: #5b6d75; }
+.lk-top-r b { display: block; font-size: 15px; color: #1d3f52; }
+.lk-nav { background: #1d5f86; }
+.lk-nav-in { display: flex; max-width: 980px; margin: 0 auto; padding: 0 12px; overflow: hidden; }
+.lk-nav a { padding: 10px 12px; color: #fff; text-decoration: none; font-size: 13.5px; white-space: nowrap; }
+.lk-nav a:hover, .lk-nav a.on { background: #164b6a; }
+.lk-nav a.signin { margin-left: auto; }
+.lk-main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 22px 24px 28px; }
+.lk-alert { display: flex; gap: 10px; padding: 10px 14px; margin-bottom: 20px; background: #fff8e0; border-left: 4px solid #e0a500; font-size: 13px; }
+.lk-hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; margin-bottom: 22px; }
+.lk-hero h1 { font-size: 26px; font-weight: 600; color: #1d3f52; line-height: 1.25; margin-bottom: 8px; }
+.lk-hero p { color: #3d5059; margin-bottom: 14px; }
+.lk-btn { display: inline-block; padding: 9px 18px; border-radius: 4px; background: #2a7d68; color: #fff !important; text-decoration: none; font-weight: 600; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.lk-btn:hover { background: #22675a; }
+.lk-btn.alt { background: #fff; color: #1d5f86 !important; box-shadow: inset 0 0 0 2px #1d5f86; margin-left: 8px; }
+.lk-hours { background: #fff; border: 1px solid #d9e2e0; border-radius: 6px; padding: 14px 16px; }
+.lk-hours h2, .lk-card h2 { font-size: 15px; font-weight: 600; color: #1d3f52; margin-bottom: 8px; }
+.lk-hours table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lk-hours td { padding: 3px 0; border-bottom: 1px solid #eef2f1; }
+.lk-hours td:last-child { text-align: right; color: #3d5059; }
+.lk-hours .note { margin-top: 8px; font-size: 12px; color: #5b6d75; }
+.lk-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.lk-card { background: #fff; border: 1px solid #d9e2e0; border-top: 4px solid #2a7d68; border-radius: 6px; padding: 14px 16px; }
+.lk-card.blue { border-top-color: #1d5f86; }
+.lk-card p { font-size: 13px; color: #3d5059; margin-bottom: 10px; }
+.lk-card a { font-weight: 600; text-decoration: none; }
+.lk-card a:hover { text-decoration: underline; }
+.lk-foot { background: #1d3f52; color: #c4d4dc; font-size: 12px; }
+.lk-foot-in { display: flex; flex-wrap: wrap; gap: 6px 22px; max-width: 980px; margin: 0 auto; padding: 14px 24px; }
+.lk-foot a { color: #fff; }
+.lk-crumb { font-size: 12.5px; color: #5b6d75; margin-bottom: 10px; }
+.lk-page h1 { font-size: 22px; font-weight: 600; color: #1d3f52; margin-bottom: 12px; }
+.lk-appt { display: flex; gap: 16px; align-items: flex-start; max-width: 560px; background: #fff; border: 1px solid #d9e2e0; border-left: 4px solid #2a7d68; border-radius: 6px; padding: 16px 18px; margin-bottom: 14px; }
+.lk-appt .date { width: 58px; flex-shrink: 0; text-align: center; border: 1px solid #d9e2e0; border-radius: 4px; overflow: hidden; }
+.lk-appt .date span { display: block; background: #2a7d68; color: #fff; font-size: 11px; padding: 2px 0; }
+.lk-appt .date b { display: block; font-size: 22px; color: #1d3f52; padding: 2px 0; }
+.lk-appt dl { display: grid; grid-template-columns: 110px 1fr; gap: 3px 10px; font-size: 13px; }
+.lk-appt dt { color: #5b6d75; }
+
+/* ─── Plain text as Chrome shows text/plain ─── */
+.plain { background: #fff; }
+.plain pre { margin: 0; padding: 8px; font: 13px/1.4 monospace; color: #000; white-space: pre-wrap; word-wrap: break-word; }
+
+/* ─── Apache autoindex and error pages ─── */
+.ap { padding: 8px; background: #fff; color: #000; font: 16px 'Times New Roman', Times, serif; }
+.ap h1 { font-size: 32px; font-weight: 700; margin: 21px 0; }
+.ap table { border-collapse: collapse; }
+.ap th { text-align: left; padding: 0 8px 0 0; }
+.ap td { padding: 0 8px 0 0; vertical-align: top; }
+.ap td.r { text-align: right; }
+.ap .ico { width: 20px; height: 22px; padding-right: 6px; }
+.ap .ico svg { width: 18px; height: 20px; vertical-align: middle; }
+.ap a { color: #00e; }
+.ap a:visited { color: #551a8b; }
+.ap hr { border: 0; border-top: 1px solid #888; margin: 6px 0; }
+.ap address { font-style: italic; }
+.ap p { margin: 16px 0; }
+
+/* ─── Framework debug error page ─── */
+.dbg { min-height: 100%; background: #f3f1f1; color: #222; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; font-size: 13.5px; }
+.dbg-head { background: #7d1d1d; color: #fff; padding: 18px 26px 20px; border-bottom: 4px solid #5a1212; }
+.dbg-badges { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 12px; }
+.dbg-badge { padding: 2px 8px; border-radius: 3px; background: rgba(255,255,255,.16); font-weight: 600; }
+.dbg-badge.code { background: #fff; color: #7d1d1d; }
+.dbg-ver { margin-left: auto; color: #f0c9c9; font-family: Consolas, 'JetBrains Mono', monospace; }
+.dbg-class { font-family: Consolas, 'JetBrains Mono', monospace; font-size: 13px; color: #f5d0d0; word-break: break-all; }
+.dbg-msg { margin-top: 4px; font-size: 21px; font-weight: 600; line-height: 1.3; word-break: break-word; }
+.dbg-loc { margin-top: 8px; font-family: Consolas, 'JetBrains Mono', monospace; font-size: 12.5px; color: #f0c9c9; word-break: break-all; }
+.dbg-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; padding: 16px 26px 26px; }
+.dbg-box { background: #fff; border: 1px solid #dcd6d6; border-radius: 4px; margin-bottom: 16px; overflow: hidden; }
+.dbg-box h2 { padding: 8px 12px; background: #faf7f7; border-bottom: 1px solid #e8e1e1; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #7d1d1d; }
+.dbg-frame { padding: 8px 12px; border-bottom: 1px solid #f0ebeb; font-family: Consolas, 'JetBrains Mono', monospace; font-size: 12px; }
+.dbg-frame:last-child { border-bottom: 0; }
+.dbg-frame.top { background: #fdf0f0; box-shadow: inset 3px 0 #b02a2a; }
+.dbg-frame .fn { color: #222; font-weight: 700; word-break: break-all; }
+.dbg-frame .file { color: #6a6262; word-break: break-all; }
+.dbg-frame .n { color: #8a6f6f; margin-right: 6px; }
+.dbg-req { padding: 9px 12px; font-family: Consolas, 'JetBrains Mono', monospace; font-size: 12.5px; word-break: break-all; }
+.dbg-env { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.dbg-env td { padding: 6px 12px; border-bottom: 1px solid #f0ebeb; vertical-align: top; word-break: break-all; }
+.dbg-env td:first-child { width: 42%; font-family: Consolas, 'JetBrains Mono', monospace; color: #7d1d1d; }
+.dbg-env td:last-child { font-family: Consolas, 'JetBrains Mono', monospace; }
+.dbg-env tr.hot td { background: #fff4d6; }
+.dbg-foot { padding: 0 26px 20px; font-size: 12px; color: #776; font-family: Consolas, 'JetBrains Mono', monospace; }
+
+/* ─── ClinicDesk admin ─── */
+.cd { min-height: 100%; background: #eceff3; color: #1f2933; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; font-size: 13px; }
+.cd-login { display: flex; flex-direction: column; align-items: center; padding: 56px 20px 30px; }
+.cd-logo { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; font-size: 22px; font-weight: 700; color: #233a5e; letter-spacing: -.01em; }
+.cd-logo i { width: 26px; height: 26px; border-radius: 5px; background: #3b6fd4; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 14px; }
+.cd-card { width: 100%; max-width: 360px; background: #fff; border: 1px solid #d5dbe3; border-radius: 6px; padding: 24px 26px 22px; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); }
+.cd-card h1 { font-size: 17px; font-weight: 600; margin-bottom: 2px; }
+.cd-card .sub { color: #5f6b7a; margin-bottom: 18px; }
+.cd-field { margin-bottom: 13px; }
+.cd-field label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 12.5px; color: #3a4553; }
+.cd-field input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid #b9c2ce; border-radius: 4px; font: inherit; font-size: 13.5px; outline: none; }
+.cd-field input:focus { border-color: #3b6fd4; box-shadow: 0 0 0 3px rgba(59, 111, 212, .18); }
+.cd-btn { width: 100%; height: 36px; border: 0; border-radius: 4px; background: #3b6fd4; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.cd-btn:hover { background: #2f5cb6; }
+.cd-err { display: none; margin-bottom: 14px; padding: 9px 11px; background: #fdecec; border: 1px solid #f1b8b8; border-radius: 4px; color: #9b1c1c; font-size: 12.5px; }
+.cd-err.show { display: block; }
+.cd-small { margin-top: 16px; font-size: 12px; color: #5f6b7a; text-align: center; }
+.cd-app { display: flex; min-height: 100%; }
+.cd-side { width: 190px; flex-shrink: 0; background: #1f2f4d; color: #c7d2e6; padding: 14px 0; }
+.cd-side .cd-logo { margin: 0 16px 16px; font-size: 16px; color: #fff; }
+.cd-side .cd-logo i { width: 22px; height: 22px; font-size: 12px; }
+.cd-side a { display: block; padding: 7px 18px; color: #c7d2e6; text-decoration: none; }
+.cd-side a.on { background: #2c416b; color: #fff; box-shadow: inset 3px 0 #6f9bf0; }
+.cd-side .grp { padding: 14px 18px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #a3b1cc; }
+.cd-content { flex: 1; min-width: 0; }
+.cd-bar { display: flex; align-items: center; height: 46px; padding: 0 22px; background: #fff; border-bottom: 1px solid #d5dbe3; }
+.cd-bar b { font-size: 14px; }
+.cd-bar span { margin-left: auto; color: #5f6b7a; }
+.cd-inner { padding: 18px 22px; }
+.cd-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.cd-tile { background: #fff; border: 1px solid #d5dbe3; border-radius: 6px; padding: 12px 14px; }
+.cd-tile .k { color: #5f6b7a; font-size: 12px; }
+.cd-tile .v { margin-top: 3px; font-size: 22px; font-weight: 600; }
+.cd-panel { background: #fff; border: 1px solid #d5dbe3; border-radius: 6px; margin-bottom: 14px; }
+.cd-panel h2 { padding: 10px 14px; border-bottom: 1px solid #e5e9ef; font-size: 13.5px; font-weight: 600; }
+.cd-panel .body { padding: 12px 14px; line-height: 1.5; }
+.cd-flag { display: inline-block; margin-top: 6px; padding: 6px 10px; background: #f2f5f9; border: 1px solid #d5dbe3; border-radius: 4px; font: 12.5px Consolas, 'JetBrains Mono', monospace; user-select: all; }
+.cd-table { width: 100%; border-collapse: collapse; }
+.cd-table th { padding: 8px 14px; text-align: left; font-size: 12px; font-weight: 600; color: #5f6b7a; background: #f7f9fb; border-bottom: 1px solid #e5e9ef; }
+.cd-table td { padding: 8px 14px; border-bottom: 1px solid #eef1f5; }
+.cd-table tr:last-child td { border-bottom: 0; }
+.cd-pill { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 11.5px; background: #e7f5ee; color: #1c6b44; }
+.cd-pill.wait { background: #fff4dc; color: #8a5a00; }
+
+/* ─── Chrome network error ─── */
+.neterr { min-height: 100%; background: #fff; color: #5f6368; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; }
+.neterr-in { max-width: 600px; margin: 0 auto; padding: 14vh 24px 40px; }
+.neterr svg { width: 72px; height: 72px; margin-bottom: 30px; }
+.neterr h1 { font-size: 24px; font-weight: 400; color: #202124; margin-bottom: 14px; }
+.neterr p { line-height: 1.6; margin-bottom: 8px; }
+.neterr ul { margin: 4px 0 14px 20px; line-height: 1.7; }
+.neterr .code { margin-top: 14px; font-size: 12px; color: #5f6368; text-transform: uppercase; }
+
+/* ─── Terminal docked under the browser ─── */
+.term-body { cursor: text; }
+.term-out div { min-height: 18px; }
+.term-out .cmd { color: #e6e6e6; }
+.term-out .sys { color: #6f6f6f; }
+.term-line { display: flex; gap: 8px; }
+.term-ps { color: #89d185; flex-shrink: 0; }
+.term-input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: #e6e6e6; font: inherit; caret-color: #e6e6e6; }
+</style>
+</head>
+<body>
+<div class="lab-layout">
+  <div class="lab-col">
+    <div class="browser">
+      <div class="br-tabs">
+        <div class="br-tab active"><span class="br-favicon" id="tabIcon" style="background:#2a7d68">L</span><span class="br-tab-title" id="tabTitle">Larkfield Medical Practice - Patient Portal</span><span class="br-tab-x">&times;</span></div>
+        <div class="br-newtab">+</div>
+      </div>
+      <div class="br-toolbar">
+        <span class="br-btn click" id="backBtn" title="Back" onclick="goBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8H3m4-4L3 8l4 4"/></svg></span>
+        <span class="br-btn dim"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <span class="br-btn click" title="Reload" onclick="reloadPage()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v3h-3"/></svg></span>
+        <div class="br-omnibox">
+          <span class="br-sec warn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.5v3.2M8 11.4v.1"/></svg>Not secure</span>
+          <span class="br-sep"></span>
+          <input class="br-addr" id="addrInput" type="text" spellcheck="false" autocomplete="off" value="portal.larkfield-medical.local/" onkeydown="if(event.key==='Enter'){navigate(this.value);this.blur();}" onfocus="this.select()">
+        </div>
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.5" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="12.5" r="1.3"/></svg></span>
+      </div>
+      <div class="br-viewport">
+        <div class="target-body" id="page">
+
+          <!-- Clinic home -->
+          <div class="view fill" data-view="home">
+            <div class="lk">
+              <header class="lk-top"><div class="lk-top-in">
+                <span class="lk-mark"><svg viewBox="0 0 20 20" fill="#fff"><path d="M10 2c-3 3.2-5 6.1-5 8.6A5 5 0 0 0 10 15.6a5 5 0 0 0 5-5C15 8.1 13 5.2 10 2z" opacity=".95"/><path d="M9.3 9h1.4v9H9.3z"/></svg></span>
+                <span class="lk-name">Larkfield Medical Practice<small>Patient portal</small></span>
+                <span class="lk-top-r">Reception<b>01632 960 418</b></span>
+              </div></header>
+              <nav class="lk-nav"><div class="lk-nav-in">
+                <a href="#" data-href="/" class="on">Home</a>
+                <a href="#" data-href="/appointments.php?id=1">Appointments</a>
+                <a href="#" data-href="/prescriptions.php">Prescriptions</a>
+                <a href="#" data-href="/results.php">Test results</a>
+                <a href="#" data-href="/contact.php">Contact us</a>
+                <a href="#" data-href="/login.php" class="signin">Patient sign-in</a>
+              </div></nav>
+              <main class="lk-main">
+                <div class="lk-alert"><b>Flu vaccinations</b><span>Clinics for over-65s run every Saturday morning in November. Book online or call reception.</span></div>
+                <section class="lk-hero">
+                  <div>
+                    <h1>Welcome to Larkfield Medical Practice</h1>
+                    <p>Book and manage appointments, order repeat prescriptions and send a message to your care team, any time of day.</p>
+                    <a href="#" class="lk-btn" data-href="/appointments.php?id=1">Book an appointment</a><a href="#" class="lk-btn alt" data-href="/login.php">Patient sign-in</a>
+                  </div>
+                  <div class="lk-hours">
+                    <h2>Opening hours</h2>
+                    <table>
+                      <tr><td>Monday to Thursday</td><td>08:00 - 18:30</td></tr>
+                      <tr><td>Friday</td><td>08:00 - 18:00</td></tr>
+                      <tr><td>Saturday</td><td>09:00 - 12:00 (flu clinics)</td></tr>
+                      <tr><td>Sunday and bank holidays</td><td>Closed</td></tr>
+                    </table>
+                    <p class="note">When we are closed, call the out-of-hours service on 01632 960 000.</p>
+                  </div>
+                </section>
+                <section class="lk-cards">
+                  <div class="lk-card"><h2>Book an appointment</h2><p>See a GP, nurse or pharmacist. Same-day slots are released at 08:00.</p><a href="#" data-href="/appointments.php?id=1">Book or manage &rsaquo;</a></div>
+                  <div class="lk-card blue"><h2>Repeat prescriptions</h2><p>Order medicines you take regularly. Allow two working days before collection.</p><a href="#" data-href="/prescriptions.php">Order a repeat &rsaquo;</a></div>
+                  <div class="lk-card"><h2>Test results</h2><p>Results are usually back within five working days. Sign in to view yours.</p><a href="#" data-href="/login.php">Sign in to view &rsaquo;</a></div>
+                </section>
+              </main>
+              <footer class="lk-foot"><div class="lk-foot-in"><span>&copy; 2026 Larkfield Medical Practice, 14 Mill Lane, Larkfield</span><a href="#" data-href="/privacy.php">Privacy notice</a><a href="#" data-href="/accessibility.php">Accessibility</a><span>Portal powered by ClinicDesk</span></div></footer>
+            </div>
+          </div>
+
+          <!-- Appointment -->
+          <div class="view fill" data-view="appointments">
+            <div class="lk">
+              <header class="lk-top"><div class="lk-top-in">
+                <span class="lk-mark"><svg viewBox="0 0 20 20" fill="#fff"><path d="M10 2c-3 3.2-5 6.1-5 8.6A5 5 0 0 0 10 15.6a5 5 0 0 0 5-5C15 8.1 13 5.2 10 2z" opacity=".95"/><path d="M9.3 9h1.4v9H9.3z"/></svg></span>
+                <span class="lk-name">Larkfield Medical Practice<small>Patient portal</small></span>
+                <span class="lk-top-r">Reception<b>01632 960 418</b></span>
+              </div></header>
+              <nav class="lk-nav"><div class="lk-nav-in">
+                <a href="#" data-href="/">Home</a>
+                <a href="#" data-href="/appointments.php?id=1" class="on">Appointments</a>
+                <a href="#" data-href="/prescriptions.php">Prescriptions</a>
+                <a href="#" data-href="/results.php">Test results</a>
+                <a href="#" data-href="/contact.php">Contact us</a>
+                <a href="#" data-href="/login.php" class="signin">Patient sign-in</a>
+              </div></nav>
+              <main class="lk-main lk-page">
+                <div class="lk-crumb"><a href="#" data-href="/">Home</a> &rsaquo; Appointments</div>
+                <h1>Your appointment</h1>
+                <div class="lk-appt">
+                  <div class="date"><span>NOV</span><b>04</b></div>
+                  <dl>
+                    <dt>Reference</dt><dd id="apptRef">#1</dd>
+                    <dt>Clinician</dt><dd>Dr. Okafor (GP)</dd>
+                    <dt>Time</dt><dd>Wednesday 4 November, 09:40</dd>
+                    <dt>Where</dt><dd>Room 2, ground floor</dd>
+                  </dl>
+                </div>
+                <p>Need to cancel? Please give us at least 24 hours' notice so the slot can go to someone else.</p>
+              </main>
+              <footer class="lk-foot"><div class="lk-foot-in"><span>&copy; 2026 Larkfield Medical Practice, 14 Mill Lane, Larkfield</span><span>Portal powered by ClinicDesk</span></div></footer>
+            </div>
+          </div>
+
+          <!-- text/plain (robots.txt, backup files) -->
+          <div class="view plain" data-view="text"><pre id="plainText"></pre></div>
+
+          <!-- Apache autoindex -->
+          <div class="view ap" data-view="listing">
+            <h1>Index of /backup</h1>
+            <table>
+              <tr><th class="ico"></th><th><a href="#" onclick="return false">Name</a></th><th><a href="#" onclick="return false">Last modified</a></th><th><a href="#" onclick="return false">Size</a></th><th><a href="#" onclick="return false">Description</a></th></tr>
+              <tr><th colspan="5"><hr></th></tr>
+              <tr><td class="ico"><svg viewBox="0 0 18 20"><path d="M9 3L3 9h4v8h4V9h4z" fill="#999"/></svg></td><td><a href="#" data-href="/">Parent Directory</a></td><td>&nbsp;</td><td class="r">-</td><td>&nbsp;</td></tr>
+              <tr><td class="ico"><svg viewBox="0 0 18 20"><path d="M2 1h9l5 5v13H2z" fill="#fff" stroke="#777"/><path d="M5 9h8M5 12h8M5 15h6" stroke="#999"/></svg></td><td><a href="#" data-href="/backup/config.php.bak">config.php.bak</a></td><td>2026-09-30 11:02&nbsp;&nbsp;</td><td class="r">1.1K</td><td>&nbsp;</td></tr>
+              <tr><td class="ico"><svg viewBox="0 0 18 20"><path d="M2 1h9l5 5v13H2z" fill="#fff" stroke="#777"/><path d="M7 4h2v2H7zM9 6h2v2H9zM7 8h2v2H7zM9 10h2v2H9z" fill="#888"/></svg></td><td><a href="#" data-href="/backup/portal-2026-09-30.sql.gz">portal-2026-09-30.sql.gz</a></td><td>2026-09-30 11:04&nbsp;&nbsp;</td><td class="r">4.2M</td><td>&nbsp;</td></tr>
+              <tr><td class="ico"><svg viewBox="0 0 18 20"><path d="M1 5h6l2 2h8v10H1z" fill="#e8d28b" stroke="#a88f3c"/></svg></td><td><a href="#" data-href="/backup/old/">old/</a></td><td>2026-03-12 09:47&nbsp;&nbsp;</td><td class="r">-</td><td>&nbsp;</td></tr>
+              <tr><th colspan="5"><hr></th></tr>
+            </table>
+            <address>Apache/2.4.49 (Ubuntu) Server at portal.larkfield-medical.local Port 80</address>
+          </div>
+
+          <!-- Apache 403 -->
+          <div class="view ap" data-view="forbidden">
+            <h1>Forbidden</h1>
+            <p>You don't have permission to access <span id="forbiddenPath"></span> on this server.</p>
+            <hr>
+            <address>Apache/2.4.49 (Ubuntu) Server at portal.larkfield-medical.local Port 80</address>
+          </div>
+
+          <!-- Framework debug error page -->
+          <div class="view dbg" data-view="debug">
+            <div class="dbg-head">
+              <div class="dbg-badges"><span class="dbg-badge code" id="dbgStatus">500</span><span class="dbg-badge">Debug mode</span><span class="dbg-ver">PHP 7.4.3 &middot; APP_DEBUG=true</span></div>
+              <div class="dbg-class" id="dbgClass"></div>
+              <div class="dbg-msg" id="dbgMsg"></div>
+              <div class="dbg-loc" id="dbgLoc"></div>
+            </div>
+            <div class="dbg-body">
+              <div>
+                <div class="dbg-box"><h2>Stack trace</h2><div id="dbgStack"></div></div>
+              </div>
+              <div>
+                <div class="dbg-box"><h2>Request</h2><div class="dbg-req" id="dbgReq"></div></div>
+                <div class="dbg-box"><h2>Environment</h2><table class="dbg-env" id="dbgEnv"></table></div>
+              </div>
+            </div>
+            <div class="dbg-foot">APP_DEBUG=true | PHP 7.4.3 | Apache/2.4.49 (Ubuntu)</div>
+          </div>
+
+          <!-- ClinicDesk sign-in (admin-login and admin-fail) -->
+          <div class="view cd" data-view="admin">
+            <div class="cd-login">
+              <div class="cd-logo"><i>C</i>ClinicDesk</div>
+              <div class="cd-card">
+                <h1>Staff sign-in</h1>
+                <p class="sub">Larkfield Medical Practice administration</p>
+                <div class="cd-err" id="adminErr">Sign-in failed: incorrect username or password.</div>
+                <div class="cd-field"><label for="adminUser">Username</label><input id="adminUser" type="text" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')adminLogin()"></div>
+                <div class="cd-field"><label for="adminPass">Password</label><input id="adminPass" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')adminLogin()"></div>
+                <button class="cd-btn" id="adminLoginBtn" onclick="adminLogin()">Sign in</button>
+              </div>
+              <p class="cd-small">ClinicDesk 4.1.2 &middot; &copy; 2026 ClinicDesk Systems Ltd</p>
+            </div>
+          </div>
+
+          <!-- ClinicDesk dashboard -->
+          <div class="view cd fill" data-view="admin-dash">
+            <div class="cd-app">
+              <nav class="cd-side">
+                <div class="cd-logo"><i>C</i>ClinicDesk</div>
+                <a href="#" class="on" onclick="return false">Dashboard</a>
+                <a href="#" onclick="return false">Appointments</a>
+                <a href="#" onclick="return false">Patients</a>
+                <a href="#" onclick="return false">Messages</a>
+                <a href="#" onclick="return false">Prescriptions</a>
+                <div class="grp">Administration</div>
+                <a href="#" onclick="return false">Staff accounts</a>
+                <a href="#" onclick="return false">Practice settings</a>
+                <a href="#" onclick="return false">Audit log</a>
+              </nav>
+              <div class="cd-content">
+                <div class="cd-bar"><b>Dashboard</b><span>Signed in as <b>admin</b> (Administrator) &middot; <a href="#" data-href="/admin/">Sign out</a></span></div>
+                <div class="cd-inner">
+                  <div class="cd-tiles">
+                    <div class="cd-tile"><div class="k">Pending appointments</div><div class="v">14</div></div>
+                    <div class="cd-tile"><div class="k">Unread messages</div><div class="v">6</div></div>
+                    <div class="cd-tile"><div class="k">Patient records</div><div class="v">3,208</div></div>
+                  </div>
+                  <section class="cd-panel">
+                    <h2>Practice manager note</h2>
+                    <div class="body">Licence key for the ClinicDesk records module. Keep this to the admin team.<br><span class="cd-flag" id="flagBox"></span></div>
+                  </section>
+                  <section class="cd-panel">
+                    <h2>Today's appointments</h2>
+                    <table class="cd-table">
+                      <thead><tr><th>Time</th><th>Patient</th><th>Clinician</th><th>Status</th></tr></thead>
+                      <tbody>
+                        <tr><td>09:00</td><td>M. Hartley</td><td>Dr. Okafor</td><td><span class="cd-pill">Arrived</span></td></tr>
+                        <tr><td>09:20</td><td>J. Pemberton</td><td>Nurse Clarke</td><td><span class="cd-pill">Arrived</span></td></tr>
+                        <tr><td>09:40</td><td>R. Adeyemi</td><td>Dr. Okafor</td><td><span class="cd-pill wait">Booked</span></td></tr>
+                        <tr><td>10:00</td><td>S. Whitlock</td><td>Dr. Varga</td><td><span class="cd-pill wait">Booked</span></td></tr>
+                      </tbody>
+                    </table>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chrome: host not found -->
+          <div class="view neterr" data-view="dns">
+            <div class="neterr-in">
+              <svg viewBox="0 0 72 72" fill="none" stroke="#9aa0a6" stroke-width="3"><path d="M14 10h32l12 12v40H14z"/><path d="M46 10v12h12"/><path d="M28 40l16 0" stroke-linecap="round"/><circle cx="29" cy="32" r="2" fill="#9aa0a6"/><circle cx="43" cy="32" r="2" fill="#9aa0a6"/></svg>
+              <h1>This site can&rsquo;t be reached</h1>
+              <p>Check if there is a typo in <b id="dnsHost"></b>.</p>
+              <p>If spelling is correct, try:</p>
+              <ul><li>Checking the connection</li><li>Checking the proxy, firewall and DNS configuration</li></ul>
+              <div class="code">DNS_PROBE_FINISHED_NXDOMAIN</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="qlog open" id="term">
+      <button class="qlog-head" onclick="toggleTerminal()"><span class="tt">analyst@kali: ~</span><span class="path">bash</span><span class="chev" id="termChev">&#9662; Hide</span></button>
+      <div class="qlog-body term-body" id="termWrap" onclick="if(!window.getSelection().toString())document.getElementById('termInput').focus()"><div class="term-out" id="termBody"></div><div class="term-line"><span class="term-ps">$</span><input class="term-input" id="termInput" type="text" spellcheck="false" autocomplete="off" onkeydown="termKey(event)"></div></div>
+    </div>
+  </div>
+
+  <aside class="tutorial-panel">
+    <div class="tut-header">
+      <div class="tut-kicker">Security Misconfiguration Lab</div>
+      <h2>Break in through the settings</h2>
+      <p>Larkfield Medical Practice's patient portal was put live with its out-of-the-box settings. Nothing here needs an exploit: read what the server gives away and follow it to the staff admin panel.</p>
+    </div>
+    <div class="tut-progress">
+      <div class="progress-label"><span id="progressLabel">Step 0 / 5</span><span id="progressPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="tut-steps" id="stepsContainer"></div>
+    <details class="tut-hint" id="hintBox"><summary>Hint</summary><span id="hintText"></span></details>
+    <div class="tut-success" id="successBanner">
+      <h3>Lab solved</h3>
+      <p>Every step used a setting, not a bug: version banners and missing security headers, a debug page that leaked paths and config, a public <code>robots.txt</code> that pointed at hidden folders, directory listing that exposed a backup file, and a default admin login. The fixes: turn off debug mode (<code>APP_DEBUG=false</code>), disable directory listing and remove backups from the web root, change default credentials before go-live, and add security headers while hiding version banners.</p>
+    </div>
+    <div class="tut-footer"><button class="btn-reset" onclick="resetLab()">Restart lab</button></div>
+  </aside>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="lab-misconfig.js"></script>
+<script>
+'use strict';
+var S=window.MisconfigSim;
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function $(id){return document.getElementById(id);}
+
+/* ─── Guide ─── */
+var STEPS=[
+  {title:'Read the server headers',
+   desc:'Before touching the site, ask the server what it is. A HEAD request returns only the response headers.',
+   code:'curl -I http://portal.larkfield-medical.local/',
+   action:'Type the command in the terminal under the browser and press Enter.',
+   why:'<code>Server: Apache/2.4.49 (Ubuntu)</code> and <code>X-Powered-By: PHP/7.4.3</code> name exact versions an attacker can look up (2.4.49 has a known path traversal bug). Also notice what is missing: no <code>Content-Security-Policy</code>, <code>Strict-Transport-Security</code>, <code>X-Frame-Options</code> or <code>X-Content-Type-Options</code>.',
+   hint:'Copy the command exactly, including -I (capital i). Type help to list the commands.',
+   check:function(ev){return ev.source==='terminal'&&ev.headersOnly;}},
+  {title:'Trigger an error page',
+   desc:'Open Book an appointment: the URL ends in <code>?id=1</code>. Give it something the code does not expect, or ask for a page that does not exist.',
+   code:'portal.larkfield-medical.local/appointments.php?id=abc',
+   action:'Type the URL in the address bar and press Enter (or curl it).',
+   why:'A production site should show a plain "Something went wrong". This one runs with <code>APP_DEBUG=true</code>, so it prints the exception, a stack trace with absolute paths under <code>/var/www/larkfield-portal/</code>, and the environment, including <code>PHP 7.4.3</code>.',
+   hint:'Change id=1 to id=abc in the address bar. A made-up page like /nothing-here also works.',
+   check:function(ev){return ev.view==='debug'&&!ev.headersOnly;}},
+  {title:'Find the hidden paths',
+   desc:'Sites tell search engines what not to index in <code>robots.txt</code>, which anyone can read. A wordlist scan with gobuster finds the same folders.',
+   code:'curl http://portal.larkfield-medical.local/robots.txt\ngobuster dir -u http://portal.larkfield-medical.local -w common.txt',
+   action:'Run either command, then open /backup/ in the browser.',
+   why:'<code>Disallow</code> lines are a list of places the owner wants hidden. Opening <code>/backup/</code> shows an "Index of" page: directory listing is switched on, so Apache lists every file in the folder.',
+   hint:'robots.txt lists /backup/ and /admin/. Type portal.larkfield-medical.local/backup/ in the address bar.',
+   check:function(ev){return ev.view==='listing'&&!ev.headersOnly;}},
+  {title:'Read the backup config',
+   desc:'Someone copied the live configuration to the web root before an update and never removed it.',
+   action:'Click config.php.bak in the listing.',
+   why:'PHP only runs files ending in <code>.php</code>, so a <code>.bak</code> copy is served as plain text: database login, <code>APP_DEBUG</code>, and a TODO saying the ClinicDesk admin login is still the default.',
+   hint:'It is the first file in Index of /backup. You can also run curl http://portal.larkfield-medical.local/backup/config.php.bak.',
+   check:function(ev){return ev.view==='file'&&ev.path==='/backup/config.php.bak'&&!ev.headersOnly;}},
+  {title:'Sign in with the default login',
+   desc:'The TODO says the admin login was never changed from the vendor default. Robots.txt already told you where the admin panel lives.',
+   action:'Open /admin/ in the browser and sign in to ClinicDesk with the default username and password.',
+   why:'Default credentials are published in vendor manuals and tried by every scanner. Changing them is part of setup, not an optional extra.',
+   hint:'Go to portal.larkfield-medical.local/admin/ and use username admin, password admin.',
+   check:function(ev){return ev.view==='admin-dash';}}
+];
+
+var currentStep=0;
+
+function renderSteps(){
+  var box=$('stepsContainer');
+  box.innerHTML='';
+  STEPS.forEach(function(s,idx){
+    var div=document.createElement('div');
+    div.className='tut-step '+(idx===currentStep?'active':idx<currentStep?'done':'locked');
+    div.innerHTML='<div class="step-num">'+(idx<currentStep?'✓':(idx+1))+'</div>'
+      +'<div class="step-title">'+s.title+'</div>'
+      +'<div class="step-desc">'+s.desc+'</div>'
+      +(s.code?'<div class="step-code">'+esc(s.code)+'</div>':'')
+      +'<div class="step-action">'+s.action+'</div>'
+      +'<div class="step-why">'+s.why+'</div>';
+    box.appendChild(div);
+    if(idx===currentStep)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},100,div);
+  });
+  var pct=Math.round((currentStep/STEPS.length)*100);
+  $('progressFill').style.width=pct+'%';
+  $('progressLabel').textContent='Step '+currentStep+' / '+STEPS.length;
+  $('progressPct').textContent=pct+'%';
+  var hintBox=$('hintBox');
+  hintBox.open=false;
+  if(currentStep<STEPS.length){$('hintText').textContent=STEPS[currentStep].hint;hintBox.classList.add('show');}
+  else hintBox.classList.remove('show');
+  highlightTarget();
+}
+
+function highlightTarget(){
+  document.querySelectorAll('.tut-pulse').forEach(function(el){el.classList.remove('tut-pulse');});
+  var targets={0:'#termInput',1:'#addrInput',2:'#addrInput',3:'#addrInput',4:'#adminUser'};
+  var el=document.querySelector(targets[currentStep]);
+  if(el)el.classList.add('tut-pulse');
+}
+
+/* One place every observation goes: browser pages, the admin form and terminal requests.
+   Only the current step is checked, so seeing a later step's page early changes nothing. */
+function seen(ev){
+  if(currentStep>=STEPS.length||!STEPS[currentStep].check(ev))return;
+  currentStep++;
+  renderSteps();
+  if(currentStep>=STEPS.length){
+    $('successBanner').classList.add('show');
+    toast('Lab solved.','success');
+  }
+}
+
+/* ─── Browser ─── */
+var history_=[];
+var current='/';
+
+var TAB={
+  home:{t:'Larkfield Medical Practice - Patient Portal',i:'L',c:'#2a7d68'},
+  appointments:{t:'Appointments - Larkfield Medical Practice',i:'L',c:'#2a7d68'},
+  listing:{t:'Index of /backup',i:'',c:'#9aa0a6'},
+  forbidden:{t:'403 Forbidden',i:'',c:'#9aa0a6'},
+  admin:{t:'ClinicDesk - Sign in',i:'C',c:'#3b6fd4'},
+  'admin-dash':{t:'ClinicDesk - Dashboard',i:'C',c:'#3b6fd4'}
+};
+
+function setTab(title,icon,color){
+  $('tabTitle').textContent=title;
+  var ic=$('tabIcon');
+  ic.textContent=icon||'';
+  ic.style.background=color||'#9aa0a6';
+}
+
+function show(name){
+  document.querySelectorAll('#page .view').forEach(function(v){v.classList.toggle('show',v.getAttribute('data-view')===name);});
+  $('page').scrollTop=0;
+}
+
+function displayUrl(host,path,query){return host+path+(query?'?'+query:'');}
+
+/* Fills the debug view from the plain-text half of the response. Every value goes in as text. */
+function renderDebug(res,path,query){
+  var lines=res.body.split('\n');
+  var ex=lines[1]||'';
+  var cut=ex.indexOf(': ');
+  var cls=cut===-1?ex:ex.slice(0,cut);
+  var msg=cut===-1?'':ex.slice(cut+2);
+  $('dbgStatus').textContent=res.status+' '+res.statusText;
+  $('dbgClass').textContent=cls;
+  $('dbgMsg').textContent=msg;
+  $('dbgLoc').textContent=(lines[2]||'').replace(/^in /,'in ');
+  $('dbgReq').textContent='GET '+path+(query?'?'+query:'');
+  function section(head){
+    var i=lines.indexOf(head),out=[];
+    if(i===-1)return out;
+    for(i++;i<lines.length&&lines[i]!=='';i++)out.push(lines[i]);
+    return out;
+  }
+  var stack=$('dbgStack');
+  stack.textContent='';
+  section('Stack trace:').forEach(function(f,i){
+    var row=document.createElement('div');
+    row.className='dbg-frame'+(i===0?' top':'');
+    var m=/^#(\d+) (.*)\((\d+)\): (.*)$/.exec(f);
+    var n=document.createElement('span');n.className='n';n.textContent=m?'#'+m[1]:'';
+    var fn=document.createElement('div');fn.className='fn';fn.appendChild(n);fn.appendChild(document.createTextNode(m?m[4]:f));
+    row.appendChild(fn);
+    if(m){var file=document.createElement('div');file.className='file';file.textContent=m[2]+':'+m[3];row.appendChild(file);}
+    stack.appendChild(row);
+  });
+  var env=$('dbgEnv');
+  env.textContent='';
+  section('Environment:').forEach(function(l){
+    var eq=l.indexOf('=');
+    var tr=document.createElement('tr');
+    var k=document.createElement('td'),v=document.createElement('td');
+    k.textContent=eq===-1?l:l.slice(0,eq);
+    v.textContent=eq===-1?'':l.slice(eq+1);
+    if(k.textContent==='APP_DEBUG')tr.className='hot';
+    tr.appendChild(k);tr.appendChild(v);env.appendChild(tr);
+  });
+  var short=cls.split('\\').pop();
+  setTab(short+': '+msg,'!','#b02a2a');
+}
+
+function render(res,host,path,query){
+  var v=res.view;
+  if(v==='home'||v==='appointments'||v==='listing'||v==='forbidden'||v==='admin-dash'){
+    var t=TAB[v];setTab(t.t,t.i,t.c);
+  }
+  if(v==='appointments'){
+    var id=new URLSearchParams(query||'').get('id');
+    $('apptRef').textContent='#'+(id===null?'1':id);
+    show('appointments');
+  }else if(v==='robots'||v==='file'){
+    $('plainText').textContent=res.body;
+    setTab(displayUrl(host,path,query),'','#9aa0a6');
+    show('text');
+  }else if(v==='forbidden'){
+    $('forbiddenPath').textContent=path;
+    show('forbidden');
+  }else if(v==='debug'){
+    renderDebug(res,path,query);
+    show('debug');
+  }else if(v==='admin-login'||v==='admin-fail'){
+    $('adminErr').classList.toggle('show',v==='admin-fail');
+    $('adminPass').value='';
+    setTab(TAB.admin.t,TAB.admin.i,TAB.admin.c);
+    show('admin');
+  }else if(v==='admin-dash'){
+    $('flagBox').textContent=S.FLAG;
+    show('admin-dash');
+  }else{
+    show(v==='listing'?'listing':'home');
+  }
+}
+
+function load(url,push){
+  var u=S.parseUrl(String(url==null?'':url));
+  if(!u){$('addrInput').value=current;return;}
+  if(push&&current)history_.push(current);
+  if(u.host!==S.HOST){
+    current=u.host+u.path+(u.query?'?'+u.query:'');
+    $('addrInput').value=current;
+    $('dnsHost').textContent=u.host;
+    setTab(u.host,'','#9aa0a6');
+    show('dns');
+    return;
+  }
+  current=displayUrl(S.HOST,u.path,u.query);
+  $('addrInput').value=current;
+  var res=S.request(u.path,{method:'GET',query:u.query});
+  render(res,S.HOST,u.path,u.query);
+  seen({source:'browser',view:res.view,path:u.path,headersOnly:false});
+}
+
+function navigate(url){load(url,true);}
+function goBack(){if(history_.length)load(history_.pop(),false);}
+function reloadPage(){load(current,false);}
+
+function adminLogin(){
+  var form={username:$('adminUser').value,password:$('adminPass').value};
+  var res=S.request('/admin/',{method:'POST',form:form});
+  if(current)history_.push(current);
+  current=displayUrl(S.HOST,'/admin/','');
+  $('addrInput').value=current;
+  render(res,S.HOST,'/admin/','');
+  seen({source:'browser',view:res.view,path:'/admin/',headersOnly:false});
+}
+
+/* Links inside the site go through navigate() */
+$('page').addEventListener('click',function(e){
+  var a=e.target.closest('a[data-href]');
+  if(!a)return;
+  e.preventDefault();
+  navigate(a.getAttribute('data-href'));
+});
+
+/* ─── Terminal ─── */
+var termHist=[],termPos=0;
+var WELCOME='Kali GNU/Linux. Type help for the commands you can use.';
+
+function termPrint(text,cls){
+  var d=document.createElement('div');
+  if(cls)d.className=cls;
+  d.textContent=text;
+  $('termBody').appendChild(d);
+}
+
+function termScroll(){var w=$('termWrap');w.scrollTop=w.scrollHeight;}
+
+function runTerminal(){
+  var input=$('termInput');
+  var line=input.value;
+  input.value='';
+  termPrint('$ '+line,'cmd');
+  if(line.trim()){termHist.push(line);}
+  termPos=termHist.length;
+  var r=S.runCommand(line)||{lines:[]};
+  if(r.clear)$('termBody').textContent='';
+  (r.lines||[]).forEach(function(l){termPrint(l);});
+  termScroll();
+  if(r.visited)seen({source:'terminal',view:r.visited.view,path:r.visited.path,headersOnly:!!r.visited.headersOnly});
+}
+
+function termKey(e){
+  var input=$('termInput');
+  if(e.key==='Enter'){e.preventDefault();runTerminal();}
+  else if(e.key==='ArrowUp'){if(termPos>0){termPos--;input.value=termHist[termPos];}e.preventDefault();}
+  else if(e.key==='ArrowDown'){if(termPos<termHist.length){termPos++;input.value=termHist[termPos]||'';}e.preventDefault();}
+  else if(e.key==='l'&&e.ctrlKey){e.preventDefault();$('termBody').textContent='';}
+}
+
+function toggleTerminal(){
+  var open=!$('term').classList.contains('open');
+  $('term').classList.toggle('open',open);
+  $('termChev').textContent=open?'▾ Hide':'▴ Show';
+}
+
+function resetTerminal(){
+  $('termBody').textContent='';
+  $('termInput').value='';
+  termHist=[];termPos=0;
+  termPrint(WELCOME,'sys');
+  $('term').classList.add('open');
+  $('termChev').textContent='▾ Hide';
+}
+
+/* ─── Lab ─── */
+function resetLab(){
+  currentStep=0;
+  $('successBanner').classList.remove('show');
+  $('adminUser').value='';
+  $('adminPass').value='';
+  $('adminErr').classList.remove('show');
+  history_=[];
+  current='';
+  load('/',false);
+  resetTerminal();
+  renderSteps();
+  toast('Lab restarted.','info');
+}
+
+function toast(msg,type){
+  var el=document.createElement('div');
+  el.className='toast '+(type||'info');
+  el.textContent=msg;
+  $('toastContainer').appendChild(el);
+  setTimeout(function(){el.remove();},3500);
+}
+
+load('/',false);
+resetTerminal();
+renderSteps();
+</script>
+</body>
+</html>
