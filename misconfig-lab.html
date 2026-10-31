@@ -609,9 +609,10 @@ function renderSteps(){
     /* Lab finished: bring the goal step's found box to the top so the banner does not hide it. */
     if(solved&&idx===steps.length-1&&just)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'start'});},100,div);
   });
-  var pct=Math.round((count/steps.length)*100);
+  var skipN=steps.length-count;
+  var pct=solved?100:Math.round((count/steps.length)*100);
   $('progressFill').style.width=pct+'%';
-  $('progressLabel').textContent=count+' / '+steps.length+' done';
+  $('progressLabel').textContent=solved?'Solved · '+count+' found'+(skipN?', '+skipN+' skipped':''):count+' / '+steps.length+' done';
   $('progressPct').textContent=pct+'%';
   var hintBox=$('hintBox');
   hintBox.open=false;
@@ -714,7 +715,6 @@ function seen(ev){
   finished.forEach(function(i){markEvidence(steps[i],ev);});
   if(solved){
     $('successBanner').classList.add('show');
-    toast('Lab solved.','success');
   }
 }
 

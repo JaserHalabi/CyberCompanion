@@ -102,3 +102,11 @@ test('no step is described as locked or as needing an earlier step', () => {
   const g = fs.readFileSync(path.join(__dirname, '..', 'lab-misconfig-guides.js'), 'utf8');
   assert.ok(!/locked|must be done first|do this first|in order/i.test(g));
 });
+
+test('solved state: progress reads Solved with found/skipped counts at 100%, and no "Lab solved." toast over the banner', () => {
+  const html = read();
+  assert.match(html, /'Solved · '/);
+  assert.match(html, /skipped'/);
+  assert.ok(!/toast\('Lab solved\.'/.test(html), 'banner already says solved');
+  assert.match(html, /toast\('Lab restarted\.'/);
+});
