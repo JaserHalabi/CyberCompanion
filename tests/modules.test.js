@@ -16,15 +16,15 @@ function loadModules() {
 }
 
 const MODULES = loadModules();
-const ORDER = ['nmap', 'sqli', 'xss', 'sqlmap', 'burp-proxy', 'hydra', 'misconfig', 'soc-simulator', 'net-analyst', 'defenses'];
+const ORDER = ['nmap', 'sqli', 'xss', 'sqlmap', 'burp-proxy', 'hydra', 'soc-simulator', 'net-analyst', 'defenses', 'misconfig'];
 
-test('MODULES has exactly the ten expected ids in the learning order', () => {
+test('MODULES has exactly the expected ids in the learning order', () => {
   assert.deepEqual(MODULES.map((m) => m.id), ORDER);
 });
 
-test('every module has a red/blue track and num is unique within a track', () => {
-  MODULES.forEach((m) => assert.ok(m.track === 'red' || m.track === 'blue', m.id + ' track'));
-  for (const track of ['red', 'blue']) {
+test('every module has a red/blue/advanced track and num is unique within a track', () => {
+  MODULES.forEach((m) => assert.ok(['red', 'blue', 'advanced'].includes(m.track), m.id + ' track'));
+  for (const track of ['red', 'blue', 'advanced']) {
     const nums = MODULES.filter((m) => m.track === track).map((m) => m.num);
     assert.equal(new Set(nums).size, nums.length, track + ' nums unique');
   }
@@ -33,19 +33,27 @@ test('every module has a red/blue track and num is unique within a track', () =>
 test('tracks and nums match the binding table', () => {
   const got = MODULES.map((m) => `${m.track}-${m.num}-${m.short}`);
   assert.deepEqual(got, [
-    'red-01-nmap', 'red-02-sqli', 'red-03-xss', 'red-04-sqlmap', 'red-05-burp', 'red-06-hydra', 'red-07-misconfig',
-    'blue-B1-soc', 'blue-B2-net', 'blue-B3-defend'
+    'red-01-nmap', 'red-02-sqli', 'red-03-xss', 'red-04-sqlmap', 'red-05-burp', 'red-06-hydra',
+    'blue-B1-soc', 'blue-B2-net', 'blue-B3-defend', 'advanced-A1-misconfig'
   ]);
 });
 
 test('trackGroups splits by track, in array order, keeping array indexes', () => {
   const g = H.trackGroups(MODULES);
-  assert.deepEqual(g.red.map((r) => r.id), ORDER.slice(0, 7));
-  assert.deepEqual(g.blue.map((r) => r.id), ORDER.slice(7));
-  assert.deepEqual(g.blue.map((r) => r.index), [7, 8, 9]);
+  assert.deepEqual(g.red.map((r) => r.id), ORDER.slice(0, 6));
+  assert.deepEqual(g.blue.map((r) => r.id), ORDER.slice(6, 9));
+  assert.deepEqual(g.blue.map((r) => r.index), [6, 7, 8]);
+  assert.deepEqual(g.advanced.map((r) => r.id), ['misconfig']);
+  assert.deepEqual(g.advanced.map((r) => r.index), [9]);
 });
 
 test('trackGroups ignores unknown tracks and bad input', () => {
-  assert.deepEqual(H.trackGroups([{ id: 'x', track: 'green' }]), { red: [], blue: [] });
-  assert.deepEqual(H.trackGroups(null), { red: [], blue: [] });
+  assert.deepEqual(H.trackGroups([{ id: 'x', track: 'green' }]), { red: [], blue: [], advanced: [] });
+  assert.deepEqual(H.trackGroups(null), { red: [], blue: [], advanced: [] });
+});
+
+test('renderer wires the advanced sidebar label and home heading', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer.js'), 'utf8');
+  assert.match(src, /TRACK_LABELS\s*=\s*\{[^}]*advanced:\s*'advanced'/);
+  assert.match(src, /groupHtml\('advanced',\s*'advanced'\)/);
 });

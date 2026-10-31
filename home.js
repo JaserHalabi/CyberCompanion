@@ -22,16 +22,16 @@
 
   // Rows split by track, each keeping its array order (and its array index).
   function trackGroups(modules) {
-    const groups = { red: [], blue: [] };
+    const groups = { red: [], blue: [], advanced: [] };
     homeRows(modules).forEach((r) => { if (groups[r.track]) groups[r.track].push(r); });
     return groups;
   }
 
-  // Defences grouped by source module: red path first, then blue, each by num. Modules with no defence items and the defenses page itself are skipped.
+  // Defences grouped by source module: red path first, then blue, then advanced, each by num. Modules with no defence items and the defenses page itself are skipped.
   function buildDefenseSections(modules) {
     if (!Array.isArray(modules)) return [];
     const out = [];
-    ['red', 'blue'].forEach((track) => {
+    ['red', 'blue', 'advanced'].forEach((track) => {
       modules.slice().sort((a, b) => String(a && a.num).localeCompare(String(b && b.num), 'en', { numeric: true })).forEach((m) => {
         if (!m || m.track !== track || m.id === 'defenses') return;
         if (!Array.isArray(m.defense) || m.defense.length === 0) return;

@@ -101,3 +101,12 @@ test('buildDefenseSections groups defences by module, red path then blue, skippi
   assert.strictEqual(s[2].items[0].title, 'b');
   assert.deepStrictEqual(CCHome.buildDefenseSections(null), []);
 });
+
+test('buildDefenseSections puts advanced modules after blue', () => {
+  const mods = [
+    { id: 'mc', track: 'advanced', num: 'A1', title: 'M', defense: [{ title: 'a', desc: '' }] },
+    { id: 'soc', track: 'blue', num: 'B1', title: 'SOC', defense: [{ title: 'b', desc: '' }] },
+    { id: 'nmap', track: 'red', num: '01', title: 'Nmap', defense: [{ title: 'd', desc: '' }] }
+  ];
+  assert.deepStrictEqual(CCHome.buildDefenseSections(mods).map((x) => x.id), ['nmap', 'soc', 'mc']);
+});
