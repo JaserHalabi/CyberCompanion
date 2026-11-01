@@ -16,7 +16,7 @@ function loadModules() {
 }
 
 const MODULES = loadModules();
-const ORDER = ['nmap', 'sqli', 'xss', 'sqlmap', 'burp-proxy', 'hydra', 'soc-simulator', 'net-analyst', 'defenses', 'misconfig'];
+const ORDER = ['nmap', 'sqli', 'xss', 'sqlmap', 'burp-proxy', 'hydra', 'soc-simulator', 'net-analyst', 'defenses', 'misconfig', 'incident'];
 
 test('MODULES has exactly the expected ids in the learning order', () => {
   assert.deepEqual(MODULES.map((m) => m.id), ORDER);
@@ -34,7 +34,7 @@ test('tracks and nums match the binding table', () => {
   const got = MODULES.map((m) => `${m.track}-${m.num}-${m.short}`);
   assert.deepEqual(got, [
     'red-01-nmap', 'red-02-sqli', 'red-03-xss', 'red-04-sqlmap', 'red-05-burp', 'red-06-hydra',
-    'blue-B1-soc', 'blue-B2-net', 'blue-B3-defend', 'advanced-A1-misconfig'
+    'blue-B1-soc', 'blue-B2-net', 'blue-B3-defend', 'advanced-A1-misconfig', 'advanced-A2-incident'
   ]);
 });
 
@@ -43,8 +43,8 @@ test('trackGroups splits by track, in array order, keeping array indexes', () =>
   assert.deepEqual(g.red.map((r) => r.id), ORDER.slice(0, 6));
   assert.deepEqual(g.blue.map((r) => r.id), ORDER.slice(6, 9));
   assert.deepEqual(g.blue.map((r) => r.index), [6, 7, 8]);
-  assert.deepEqual(g.advanced.map((r) => r.id), ['misconfig']);
-  assert.deepEqual(g.advanced.map((r) => r.index), [9]);
+  assert.deepEqual(g.advanced.map((r) => r.id), ['misconfig', 'incident']);
+  assert.deepEqual(g.advanced.map((r) => r.index), [9, 10]);
 });
 
 test('trackGroups ignores unknown tracks and bad input', () => {
@@ -56,4 +56,19 @@ test('renderer wires the advanced sidebar label and home heading', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'renderer.js'), 'utf8');
   assert.match(src, /TRACK_LABELS\s*=\s*\{[^}]*advanced:\s*'advanced'/);
   assert.match(src, /groupHtml\('advanced',\s*'advanced'\)/);
+});
+
+test('incident module has the required shape and names the lab', () => {
+  const m = MODULES.find((x) => x.id === 'incident');
+  assert.equal(m.title, 'Incident Investigation: Piecing Together a Breach');
+  assert.equal(m.tag, 'Advanced A2 — Defensive capstone');
+  assert.ok(m.concept.length >= 2 && m.steps.length >= 6 && m.defense.length >= 4 && m.payloads.rows.length >= 6);
+  assert.ok(m.analogy && m.analogy.text);
+  assert.ok(m.steps.some((st) => /Incident Investigation Challenge/.test(st.title + st.desc)), 'Try It names the lab');
+});
+
+test('renderer: defensive modules (incident) get "Open the module" via an explicit rule', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer.js'), 'utf8');
+  assert.match(src, /DEFENSIVE_MODULE_IDS\s*=\s*new Set\(\[[^\]]*'incident'/);
+  assert.match(src, /src\.track === 'blue' \|\| DEFENSIVE_MODULE_IDS\.has\(src\.id\)/);
 });

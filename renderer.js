@@ -744,6 +744,59 @@ http or dns` } },
     ['Default creds',       'Unchanged vendor/installer login grants immediate admin access',       'admin / admin'],
     ['server-status',       'Apache\'s mod_status endpoint can leak live request details if left enabled', 'curl https://target.example/server-status']
   ]}
+},
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADVANCED A2: Incident Investigation
+// ─────────────────────────────────────────────────────────────────────────────
+{
+  id: 'incident', track: 'advanced', num: 'A2', short: 'incident',
+  title: 'Incident Investigation: Piecing Together a Breach',
+  subtitle: 'Switch sides: read the logs an attack leaves behind, build a timeline, and decide how to contain it.',
+  tag: 'Advanced A2 — Defensive capstone',
+
+  concept: [
+    `<strong>Incident response</strong> is what a team does when something has already gone wrong. It follows three questions in order: <strong>detect</strong> (how do we know something happened?), <strong>scope</strong> (what exactly happened, to which systems, and for how long?) and <strong>contain</strong> (how do we stop it and close the way in?). Every earlier module in CyberCompanion showed an attack from the attacker's side. This one shows the other side of the same events: the trail they leave in a company's logs.`,
+    `No single log tells the whole story. A web server's <strong>access log</strong> records every request, an <strong>authentication log</strong> records every login attempt to a server, and a <strong>network capture</strong> shows who talked to whom on the wire. Each one sees only a slice. Investigators therefore line the sources up by <strong>time</strong> and by <strong>source address</strong> to build a <strong>timeline</strong>: a short, ordered account of what the attacker did, in what order, and what each step made possible for the next.`,
+    `Every attack you have practised leaves a recognisable pattern. A port scan shows up as one address touching many ports in seconds (Nmap). An injected login shows up as quote characters and <code>OR</code> in a request (SQL Injection). A planted script shows up as <code>&lt;script&gt;</code> in stored content (Cross-Site Scripting). A request for a backup file or an admin page shows a misconfiguration being used (Security Misconfiguration). A burst of failed logins from one address followed by one success is password guessing (Hydra). Knowing the attack makes the log line easy to recognise.`,
+    `The goal is not only to find the evidence but to act on it. <strong>Containment</strong> pairs each finding with a fix that closes that specific way in: block the scanning address, make the login query safe, escape stored content, remove the exposed file, and lock out and strengthen the guessed account. Fixing only the last thing you noticed leaves the earlier doors open.`
+  ],
+
+  analogy: { emoji: '🕵️', text: `Think of a shop that was broken into overnight. The door camera shows someone trying handles, the alarm log shows a window sensor going quiet, and the till records show an odd refund. None of these alone explains the night. Laid out in time order, they do: the person tried the handles (reconnaissance), found a window left unlatched (a misconfiguration), and went in. A good investigator does the same with logs, then fixes the latch, not just the till.` },
+
+  steps: [
+    { title: 'What You Need', desc: 'Nothing to install. The <strong>Incident Investigation Challenge</strong> in Interactive Challenges below gives you the logs of a fictional breach at <strong>Pinecrest Couriers</strong>, and everything runs offline in its own window. You only read, filter and tag evidence; you never attack anything. It helps to have done the earlier modules, because each attack is recognised by what it does.', code: null },
+    { title: 'Know Your Three Evidence Sources', desc: 'The <strong>web access log</strong> lists one line per request: client address, time, the request (method, path and query), status code and size. The <strong>SSH authentication log</strong> lists each login attempt on a server: time, outcome (Failed or Accepted), user and source address. The <strong>network capture summary</strong> lists packets: time, source, destination, protocol and a short note. Start by learning what normal looks like in each, because unusual lines only stand out against normal ones.', code: { lang: 'text', text: '203.0.113.50 - - [31/Oct/2026:02:14:07 +0000] "GET /login HTTP/1.1" 200 1532' } },
+    { title: 'Spot Reconnaissance (from Nmap)', desc: 'Scanning produces <strong>many connections from one address in a very short time</strong>, to many different ports, mostly small and unanswered. In a capture it looks like a run of SYN packets from the same source to ports in sequence; in the access log it can be a burst of requests for many unrelated paths. This is the Nmap module seen from the receiving end. It is the earliest stage of an attack, so it usually sets the start of your timeline.', code: null },
+    { title: 'Spot an Injected Login (from SQL Injection)', desc: 'In the access log, look for request parameters containing a quote, <code>OR</code>, comment markers such as <code>--</code>, or <code>UNION SELECT</code>, often URL-encoded (<code>%27</code> is a quote). Pair it with the response: a login that normally fails but now returns success or a redirect suggests the query was bent. This is the SQL Injection module from the log\'s point of view.', code: { lang: 'text', text: 'GET /login?user=admin%27--&pass=x HTTP/1.1' } },
+    { title: 'Spot a Planted Script (from Cross-Site Scripting)', desc: 'Look for <code>&lt;script&gt;</code>, <code>onerror=</code> or <code>javascript:</code> in submitted content or query strings, often encoded as <code>%3Cscript%3E</code>. A script that was stored (for example in a comment) will then be served to later visitors, so the same text may be followed by requests from other users to a third-party address. This is the Cross-Site Scripting module as it appears in logs.', code: { lang: 'text', text: 'POST /comments  body: <script>...</script>' } },
+    { title: 'Spot a Misconfiguration Being Used (from Security Misconfiguration)', desc: 'Look for requests to paths that should never be public: backup files (<code>.bak</code>, <code>.old</code>), <code>/backup/</code>, <code>.env</code>, <code>.git</code>, or admin consoles, especially ones that return <code>200</code> and a large size. A <code>200</code> on such a path means the file really was served. These are the exposures from Advanced A1, now used against a real target.', code: null },
+    { title: 'Spot Password Guessing (from Hydra)', desc: 'In the authentication log, look for <strong>many Failed password lines from one source address within a short window</strong>, often for one or a few usernames, followed by an <strong>Accepted</strong> line from that same address. That final success is the important one: it means the guessing worked and the attacker is now inside. This is the Hydra module from the defender\'s side.', code: { lang: 'text', text: 'Failed password for admin from 203.0.113.50 port 51122 ssh2\nAccepted password for admin from 203.0.113.50 port 51140 ssh2' } },
+    { title: 'Filter, Then Pivot on the Attacker', desc: 'Searching for one distinctive value narrows thousands of lines to a handful. Once you find one suspicious line, <strong>pivot</strong>: take its source address (or user, or path) and search every other source for it. A single address that appears in the capture, the web log and the auth log is strong evidence of one actor. Be careful not to conclude too much from one line; a lone odd request can be a harmless typo.', code: null },
+    { title: 'Build the Timeline', desc: 'Write each confirmed finding as one short line with a time, a source and what it means, then sort by time. Look at the order: reconnaissance first, then a way in, then what the attacker did with it. Gaps are useful too, because they show where you may be missing evidence. The Incident Investigation Challenge guides you stage by stage and keeps your findings together.', code: null },
+    { title: 'Contain: Match Each Finding to Its Fix', desc: 'For every stage, choose the action that closes that specific way in: block the scanning address and limit what is exposed; use parameterised queries; escape or sanitise stored content; remove the exposed file and rotate any secrets it held; lock or reset the guessed account, add rate limiting and require multi-factor authentication. Rotating secrets matters because a leaked file means the contents should be treated as known to the attacker.', code: null },
+    { title: 'Try It — The Incident Investigation Challenge', desc: 'Launch the <strong>Incident Investigation Challenge</strong> from Interactive Challenges below. You are the responder at <strong>Pinecrest Couriers</strong>. Open the web access log, the SSH authentication log and the network capture, filter them, and tag the lines that prove each stage: reconnaissance, the injected login, the planted script, the exposed backup and the password guessing. You can work in any order, and a hint tells you what kind of evidence to look for in each stage without pointing at the answer. Finish by choosing the right containment fix for each finding; a wrong choice explains why and can be changed.', code: null },
+    { title: 'Legal Use Only', desc: 'Everything in this module is analysis of logs. Investigate only logs and systems you are authorised to examine, handle other people\'s data in logs carefully, and never use what you learn to attack a system you do not own. The addresses and company in the lab are fictional.', code: null }
+  ],
+
+  defense: [
+    { title: 'Centralise and Protect Your Logs', desc: 'Send logs from web servers, SSH hosts and network devices to one central place that attackers who break into a single machine cannot easily edit or delete. Logs that live only on the compromised server cannot be trusted afterwards.' },
+    { title: 'Keep Clocks in Sync', desc: 'Use network time (NTP) on every system. A timeline across several sources only works if their timestamps agree; a few minutes of drift can put events in the wrong order.' },
+    { title: 'Log What Investigators Will Need', desc: 'Record source address, time, user, request path and query, and result for web and authentication events. Keep logs long enough to cover a slow attack (weeks to months, not days), while avoiding logging passwords or other secrets.' },
+    { title: 'Alert on the Patterns You Have Learned', desc: 'Set alerts for bursts of failed logins, a success after many failures, requests containing injection or script patterns, requests for sensitive paths, and one address touching many ports. Tune them so people trust the alerts rather than ignore them.' },
+    { title: 'Have a Written Response Plan and Practise It', desc: 'Decide in advance who investigates, who can block an address or disable an account, and who tells whom. Rehearse with exercises like the challenge in this module so the first real incident is not the first time the steps are tried.' },
+    { title: 'Fix the Root Cause and Rotate Secrets', desc: 'After containing an incident, fix the underlying weakness (queries, output escaping, exposed files, weak passwords) and rotate any credentials that may have been exposed. Then review what could have caught it sooner and improve detection.' }
+  ],
+
+  payloads: { headers: ['Indicator', 'Where it shows', 'Which module'], rows: [
+    ['One address, many ports in seconds',           'Network capture; sometimes a burst of odd paths in the access log',  'Nmap (01)'],
+    ['Quote, OR, -- or UNION SELECT in a parameter', 'Web access log (request line, often URL-encoded)',                 'SQL Injection (02)'],
+    ['<script>, onerror= or javascript: in input',   'Web access log; stored content later served to visitors',           'Cross-Site Scripting (03)'],
+    ['Many failed logins then one success',          'SSH authentication log (Failed password, then Accepted)',            'Hydra (06)'],
+    ['Request for .bak, .env, .git or /backup/',     'Web access log, status 200 with a large response',                   'Security Misconfiguration (A1)'],
+    ['Same source address in several logs',          'Access log, auth log and network capture together',                 'Timeline building (this module)'],
+    ['Success right after a burst of failures',      'Authentication log, same address and user',                          'Hydra (06)']
+  ]}
 }
 
 ]; // end MODULES
@@ -751,6 +804,10 @@ http or dns` } },
 /* ═══════════════════════════════════════════════════════════════════════════════
    APPLICATION STATE & DOM
    ═══════════════════════════════════════════════════════════════════════════════ */
+
+// Modules that teach the defender's side. Their defence cards say "Open the module" (the blue track
+// is always defensive; list advanced-track defensive modules here).
+const DEFENSIVE_MODULE_IDS = new Set(['incident']);
 
 let activeModuleIndex = -1;
 
@@ -1030,6 +1087,7 @@ function renderModule(mod) {
         { flag: 'requiresMisconfigFilesLab', fn: 'openMisconfigFilesLab', label: 'Launch Exposed Backup Files Lab' },
         { flag: 'requiresMisconfigCredsLab', fn: 'openMisconfigCredsLab', label: 'Launch Default Credentials Lab' },
         { flag: 'requiresMisconfigLab',        fn: 'openMisconfigLab',          label: 'Launch Security Misconfiguration Challenge' },
+        { flag: 'requiresIncidentLab',         fn: 'openIncidentLab',           label: 'Launch Incident Investigation Challenge' },
         { flag: 'requiresHeaderManipulation',  fn: 'openHeaderManipulationLab', label: 'Launch Header Manipulation Lab' },
         { flag: 'requiresCookieManipulation',  fn: 'openCookieManipulationLab', label: 'Launch Cookie Manipulation Lab' },
         { flag: 'requiresPriceTampering',      fn: 'openPriceTamperingLab',     label: 'Launch Price Tampering Lab' },
@@ -1361,7 +1419,7 @@ function renderDefenses(mod) {
         </button></li>`).join('');
   const topics = sections.map((sec) => {
     const src = byId[sec.id];
-    const lead = src.track === 'blue' ? 'Open the module' : 'See the attack';
+    const lead = src.track === 'blue' || DEFENSIVE_MODULE_IDS.has(src.id) ? 'Open the module' : 'See the attack';
     return `
     <div class="section-card defense-topic fade-in fade-in-delay-4" id="defense-${sec.id}">
       <div class="section-header">
@@ -1574,6 +1632,10 @@ function startTutorial(tutorialKey) {
   }
   if (tut.requiresMisconfigLab) {
     if (window.labAPI && window.labAPI.openMisconfigLab) window.labAPI.openMisconfigLab();
+    return;
+  }
+  if (tut.requiresIncidentLab) {
+    if (window.labAPI && window.labAPI.openIncidentLab) window.labAPI.openIncidentLab();
     return;
   }
 

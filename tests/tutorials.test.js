@@ -21,7 +21,8 @@ const MODULE_IDS = loadModuleIds();
 const LAB_FLAGS = ['requiresSQLiLab', 'requiresSQLiUnionLab', 'requiresXssReflectedLab', 'requiresXssStoredLab',
   'requiresXssDomLab', 'requiresHeaderManipulation', 'requiresCookieManipulation',
   'requiresPriceTampering', 'requiresBurpLab', 'requiresMisconfigLab',
-  'requiresMisconfigHeadersLab', 'requiresMisconfigDebugLab', 'requiresMisconfigFilesLab', 'requiresMisconfigCredsLab'];
+  'requiresMisconfigHeadersLab', 'requiresMisconfigDebugLab', 'requiresMisconfigFilesLab', 'requiresMisconfigCredsLab',
+  'requiresIncidentLab'];
 
 test('tutorials.json: every tutorial is structurally valid and names a real module', () => {
   for (const [key, tut] of Object.entries(tutorials)) {
@@ -207,4 +208,19 @@ test('hydra/sqlmap/nmap tutorial waitForValues are accepted by their simulators'
     }
   }
   assert.ok(checked >= 10, 'checked ' + checked);
+});
+
+test('incident lab is wired through main, preload, renderer and tutorials.json', () => {
+  const main = read('main.js');
+  const preload = read('preload.js');
+  assert.match(main, /'lab:openIncidentLab':\s*\['incident-lab\.html',\s*'Incident Investigation Challenge — CyberCompanion'\]/);
+  assert.ok(preload.includes("openIncidentLab: () => ipcRenderer.invoke('lab:openIncidentLab')"));
+  assert.match(rendererSrc, /flag:\s*'requiresIncidentLab',\s*fn:\s*'openIncidentLab',\s*label:\s*'Launch Incident Investigation Challenge'/);
+  assert.ok(rendererSrc.includes('tut.requiresIncidentLab) {'));
+  const t = tutorials['incident-lab'];
+  assert.equal(t.name, 'Incident Investigation Challenge');
+  assert.equal(t.module, 'incident');
+  assert.equal(t.requiresIncidentLab, true);
+  const keys = Object.keys(tutorials);
+  assert.ok(keys.indexOf('incident-lab') > keys.indexOf('misconfig-lab'));
 });

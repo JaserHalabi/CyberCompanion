@@ -52,5 +52,8 @@ contextBridge.exposeInMainWorld('labAPI', {
   openMisconfigCredsLab: () => ipcRenderer.invoke('lab:openMisconfigCredsLab'),
 
   /** Open the security misconfiguration challenge window */
-  openMisconfigLab: () => ipcRenderer.invoke('lab:openMisconfigLab')
+  openMisconfigLab: () => ipcRenderer.invoke('lab:openMisconfigLab'),
+
+  /** Open the incident investigation challenge window */
+  openIncidentLab: () => ipcRenderer.invoke('lab:openIncidentLab')
 });
