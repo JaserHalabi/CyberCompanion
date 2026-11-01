@@ -152,3 +152,23 @@ test('timeline is time-sorted and covers all stages', () => {
   assert.deepEqual(C.TIMELINE.map((e) => e.stageId).sort(), C.STAGES.map((s) => s.id).sort());
   C.TIMELINE.forEach((e) => assert.ok(e.text));
 });
+
+test('the misconfig stage hint filter matches only the misconfig evidence', () => {
+  const st = C.STAGES.find((s) => s.id === 'misconfig');
+  const m = st.hint.match(/Filter for (\S+?),/);
+  assert.ok(m, 'hint names a filter term');
+  const hits = C.filterLines(allLines, m[1]).map((l) => l.id);
+  assert.ok(hits.length > 0);
+  hits.forEach((id) => assert.ok(st.evidence.includes(id), id + ' is not misconfig evidence'));
+});
+
+test('containment answers cannot be guessed by length or position', () => {
+  const qs = C.CONTAIN.questions;
+  const notLongest = qs.filter((q) => {
+    const max = Math.max(...q.options.map((o) => o.length));
+    return q.options[q.answer].length < max;
+  });
+  assert.ok(notLongest.length >= 3, 'correct option is not the longest in at least 3 questions');
+  assert.ok(new Set(qs.map((q) => q.answer)).size > 1, 'answer indexes vary');
+  qs.forEach((q) => assert.equal(q.explain.length, q.options.length));
+});

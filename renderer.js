@@ -792,10 +792,9 @@ http or dns` } },
     ['One address, many ports in seconds',           'Network capture; sometimes a burst of odd paths in the access log',  'Nmap (01)'],
     ['Quote, OR, -- or UNION SELECT in a parameter', 'Web access log (request line, often URL-encoded)',                 'SQL Injection (02)'],
     ['<script>, onerror= or javascript: in input',   'Web access log; stored content later served to visitors',           'Cross-Site Scripting (03)'],
-    ['Many failed logins then one success',          'SSH authentication log (Failed password, then Accepted)',            'Hydra (06)'],
+    ['Many failed logins then one success',          'SSH authentication log (Failed password, then Accepted), same address and user',          'Hydra (06)'],
     ['Request for .bak, .env, .git or /backup/',     'Web access log, status 200 with a large response',                   'Security Misconfiguration (A1)'],
-    ['Same source address in several logs',          'Access log, auth log and network capture together',                 'Timeline building (this module)'],
-    ['Success right after a burst of failures',      'Authentication log, same address and user',                          'Hydra (06)']
+    ['Same source address in several logs',          'Access log, auth log and network capture together',                 'Timeline building (this module)']
   ]}
 }
 

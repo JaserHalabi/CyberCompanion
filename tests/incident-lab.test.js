@@ -98,7 +98,6 @@ test('upcoming step titles are real buttons, so keyboard users can open any stag
 test('functional text is at least 11px and small pills have room on the sides', () => {
   const html = read();
   const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
-  for (const m of css.matchAll(/(\d+(?:\.\d+)?)px\s*(?:\/|'|\b)/g)) void m;
   const small = [...css.matchAll(/(?:font:[^;]*?|font-size:\s*)(\d+(?:\.\d+)?)px/g)].filter((m) => parseFloat(m[1]) < 11);
   assert.deepEqual(small.map((m) => m[0]), [], 'font sizes under 11px');
   assert.ok(!/\.log-line \.chip[^{]*\{[^}]*padding: 0 6px/.test(css), 'chip padding');

@@ -258,7 +258,7 @@
       title: 'Stage 4: The exposed backup',
       desc: 'Data left the building without any hacking at all. Find the proof of what was downloaded.',
       look: 'A successful request for a database backup archive in a folder that should never be reachable from the internet, with a very large response size.',
-      hint: 'Filter for backup, then compare the response sizes. Normal pages are a few kilobytes.',
+      hint: 'Filter for /backup/, then compare the response sizes. Normal pages are a few kilobytes.',
       evidence: stageEvidence.misconfig,
       marks: ['/backup/'],
       found: 'You found the <b>exposed backup</b>: the folder listing opened with <code>200</code> and the database archive came down in full (about 48 MB, far bigger than any page).',
@@ -290,14 +290,14 @@
         id: 'q-recon',
         prompt: 'Stage 1 (scanning): what helps most?',
         options: [
-          'Rate limit and alert on bursts of errors from one address, and remove services nobody needs',
-          'Hide the server name from the home page',
-          'Ask the scanner politely to stop'
+          'Hide the server name from the home page and from every error page',
+          'Rate limit and alert on error bursts, and remove unused services',
+          'Ask the scanner politely to stop, and then wait to see whether it does'
         ],
-        answer: 0,
+        answer: 1,
         explain: [
-          'Right. You cannot stop people looking, but you can notice it fast, slow it down and leave less to find.',
           'Hiding a banner helps a little, but the scan still works and the burst would not be noticed.',
+          'Right. You cannot stop people looking, but you can notice it fast, slow it down and leave less to find.',
           'Scanners ignore requests. Controls have to be technical.'
         ]
       },
@@ -305,14 +305,14 @@
         id: 'q-sqli',
         prompt: 'Stage 2 (injected login): what fixes the cause?',
         options: [
-          'Block the word OR in the username box',
-          'Use parameterised queries so input is always treated as data',
-          'Make the error page say less'
+          'Use parameterised queries, so input is only data',
+          'Block the words OR and UNION and quote marks in the username box',
+          'Make the error page say less about the database behind it'
         ],
-        answer: 1,
+        answer: 0,
         explain: [
-          'Word blocklists are easy to get around and break real names. The query itself is the problem.',
           'Right. With parameterised queries a quote in the username is just a character, so the query cannot be rewritten.',
+          'Word blocklists are easy to get around and break real names. The query itself is the problem.',
           'Quieter errors are good practice but the login would still be injectable.'
         ]
       },
@@ -320,45 +320,45 @@
         id: 'q-xss',
         prompt: 'Stage 3 (planted script): what fixes the cause?',
         options: [
-          'Tell staff not to open support tickets',
-          'Encode ticket text when it is shown, and mark session cookies HttpOnly',
-          'Delete the ticket and carry on'
+          'Tell staff not to open support tickets from people they do not know',
+          'Delete the ticket and carry on with the rest of the queue',
+          'Encode ticket text on output and set HttpOnly cookies'
         ],
-        answer: 1,
+        answer: 2,
         explain: [
           'Staff have to read tickets. The page must be safe to open.',
-          'Right. Encoding turns the script into harmless text, and HttpOnly keeps scripts from reading the session cookie.',
-          'Removing one ticket leaves the hole open for the next one.'
+          'Removing one ticket leaves the hole open for the next one.',
+          'Right. Encoding turns the script into harmless text, and HttpOnly keeps scripts from reading the session cookie.'
         ]
       },
       {
         id: 'q-misconfig',
         prompt: 'Stage 4 (exposed backup): what fixes the cause?',
         options: [
-          'Rename the backup file to something harder to guess',
-          'Keep backups outside the web root, turn off directory listing, and restrict who can reach them',
-          'Compress the backup so it is smaller'
+          'Compress the backup so it is smaller and quicker to store',
+          'Keep backups outside the web root and turn off directory listing',
+          'Rename the backup file to something much harder to guess'
         ],
         answer: 1,
         explain: [
-          'A harder name is hiding, not protection. A listing would still reveal it.',
+          'Size makes no difference to whether someone can download it.',
           'Right. Backups should never be reachable over the web at all.',
-          'Size makes no difference to whether someone can download it.'
+          'A harder name is hiding, not protection. A listing would still reveal it.'
         ]
       },
       {
         id: 'q-bruteforce',
         prompt: 'Stage 5 (password guessing): what closes this door best?',
         options: [
-          'Allow only key-based SSH logins and lock out repeated failures',
+          'Ask users to log in less often than they do today',
           'Change the SSH port to a different number and stop there',
-          'Ask users to log in less often'
+          'Allow only key-based SSH logins and lock out repeats'
         ],
-        answer: 0,
+        answer: 2,
         explain: [
-          'Right. With no password logins there is nothing to guess, and lockouts stop the run anyway.',
+          'How often people log in has nothing to do with it.',
           'A new port only delays a scan. The password guessing would still work once it is found.',
-          'How often people log in has nothing to do with it.'
+          'Right. With no password logins there is nothing to guess, and lockouts stop the run anyway.'
         ]
       }
     ]
