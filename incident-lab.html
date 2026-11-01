@@ -12,13 +12,13 @@
 .siem-logo { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 4px; background: #24527a; font: 700 11px/1 'JetBrains Mono', monospace; color: #fff; }
 .siem-name { font-size: 13px; font-weight: 600; color: #e8edf2; }
 .siem-case { margin-left: auto; font: 11.5px/1 'JetBrains Mono', monospace; color: #7d8a96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.siem-ro { padding: 2px 7px; border: 1px solid #2c3640; border-radius: 3px; font: 600 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #8b98a5; }
+.siem-ro { padding: 2px 9px; border: 1px solid #2c3640; border-radius: 3px; font: 600 11px/1.4 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #8b98a5; }
 
 .src-tabs { display: flex; gap: 2px; padding: 8px 12px 0; background: #0a0d10; border-bottom: 1px solid #1d242b; flex-shrink: 0; overflow-x: auto; }
 .src-tab { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: transparent; color: #8b98a5; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 .src-tab:hover { color: #d5dbe1; background: #141a20; }
 .src-tab.active { background: #0f1317; border-color: #1d242b; color: #e8edf2; font-weight: 600; margin-bottom: -1px; }
-.src-count { min-width: 22px; padding: 1px 6px; border-radius: 9px; background: #1d252d; font: 500 11px/1.4 'JetBrains Mono', monospace; color: #9fb0c0; text-align: center; }
+.src-count { min-width: 22px; padding: 1px 8px; border-radius: 9px; background: #1d252d; font: 500 11px/1.4 'JetBrains Mono', monospace; color: #9fb0c0; text-align: center; }
 .src-tab.active .src-count { background: #24527a; color: #fff; }
 .src-count.zero { color: #7d8a96; }
 
@@ -39,7 +39,7 @@
 .log-line:hover { background: #151c23; }
 .log-line .ln { text-align: right; color: #7d8a96; }
 .log-line .lt { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #c9d1d9; }
-.log-line .chip { align-self: start; margin-top: 1px; padding: 0 6px; border-radius: 3px; background: #ffd84d; color: #1a1a1a; font: 700 10px/16px 'JetBrains Mono', monospace; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.log-line .chip { align-self: start; margin-top: 1px; padding: 1px 9px; border-radius: 3px; background: #ffd84d; color: #1a1a1a; font: 700 11px/16px 'JetBrains Mono', monospace; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .log-line.sel { background: #1a2836; box-shadow: inset 0 0 0 1px #3d6f9c; }
 .log-line.sel .ln { color: #9fc6ea; }
 .log-line.tagged { background: rgba(255, 216, 77, .07); }
@@ -64,13 +64,15 @@ mark.ev { background: #ffd84d; color: #1a1a1a; border-radius: 2px; box-shadow: 0
 /* ─── Guide ─── */
 .tutorial-panel { width: 340px; }
 .tut-header p { font-size: 13px; color: #c3cbc5; }
-.tut-step.upcoming .step-title { cursor: pointer; }
-.tut-step.upcoming .step-title:hover { color: #e6e9e4; }
-.step-mod { display: block; margin-top: 2px; font: 500 10.5px/1.3 'JetBrains Mono', monospace; letter-spacing: .04em; color: #87928b; }
+.step-open { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; line-height: 18px; font-weight: 500; text-align: left; cursor: pointer; }
+.step-open:hover { color: #e6e9e4; }
+.step-open:focus-visible { outline: 2px solid #5fd68c; outline-offset: 3px; border-radius: 2px; color: #e6e9e4; }
+.step-skip-tag { font-size: 11px; padding: 1px 8px; }
+.step-mod { display: block; margin-top: 2px; font: 500 11px/1.3 'JetBrains Mono', monospace; letter-spacing: .04em; color: #87928b; }
 .tut-step.active .step-mod { color: #a6b0a9; }
 .step-look { display: none; }
 .tut-step.active .step-look { display: block; margin-top: 10px; padding: 12px 14px; background: rgba(255, 196, 61, .10); border: 1px solid rgba(255, 196, 61, .4); border-radius: 6px; font-size: 13px; line-height: 1.5; color: #f6ecd2; }
-.step-look-label, .step-found-label { display: block; margin-bottom: 4px; font: 700 10.5px/1.2 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
+.step-look-label, .step-found-label { display: block; margin-bottom: 4px; font: 700 11px/1.2 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
 .step-look-label { color: #ffc43d; }
 .tut-step.just { background: #12160f; }
 .step-found { margin-top: 8px; padding: 12px 14px; border: 1px solid rgba(95, 214, 140, .35); border-radius: 6px; background: rgba(95, 214, 140, .07); }
@@ -97,7 +99,7 @@ mark.ev { background: #ffd84d; color: #1a1a1a; border-radius: 2px; box-shadow: 0
 .timeline li { display: grid; grid-template-columns: 44px 1fr; column-gap: 8px; padding: 7px 0; border-top: 1px solid #1d3527; }
 .tl-time { font: 600 11.5px/18px 'JetBrains Mono', monospace; color: #5fd68c; }
 .tl-what { font-size: 12.5px; line-height: 1.5; color: #dfe6e1; }
-.tl-state { margin-left: 6px; font: 600 9.5px/1 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #87928b; }
+.tl-state { margin-left: 6px; font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #87928b; }
 .tl-state.proved { color: #5fd68c; }
 .tl-fix { display: block; margin-top: 3px; font-size: 12px; color: #a6b0a9; }
 .tl-fix b { color: #c3cbc5; font-weight: 600; }
@@ -477,12 +479,13 @@ function renderSteps(scroll){
     if(done[idx])count++;
     div.className='tut-step '+state+(just?' just':'');
     div.innerHTML='<div class="step-num">'+(done[idx]?'✓':skipped[idx]?'–':(idx+1))+'</div>'
-      +'<div class="step-title">'+s.title+(skipped[idx]?' <span class="step-skip-tag">Skipped</span>':'')+'<span class="step-mod">'+s.module+'</span></div>'
+      +(state==='upcoming'
+        ?'<button type="button" class="step-title step-open" title="Look at this stage now">'+s.title+'<span class="step-mod">'+s.module+'</span></button>'
+        :'<div class="step-title">'+s.title+(skipped[idx]?' <span class="step-skip-tag">Skipped</span>':'')+'<span class="step-mod">'+s.module+'</span></div>')
       +'<div class="step-desc">'+s.desc+'</div>'
       +'<div class="step-look"><span class="step-look-label">Look for</span>'+s.look+'</div>';
     if(state==='upcoming'){
-      div.querySelector('.step-title').title='Look at this stage now';
-      div.querySelector('.step-title').onclick=function(){openStep=idx;renderSteps(true);};
+      div.querySelector('.step-open').onclick=function(){openStep=idx;renderSteps(true);};
     }
     if(state==='active'&&idx===GOAL)div.appendChild(questionsBox());
     if(state==='active'&&idx!==GOAL){
