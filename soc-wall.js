@@ -4,10 +4,10 @@
 (function () {
   'use strict';
 
-  const COMPANY = 'Larkspur Outfitters';
-  const HOST = 'shop.larkspur-outfitters.local';
+  const COMPANY = 'Tidewater Outfitters';
+  const HOST = 'shop.tidewater-outfitters.local';
   const SHIFT_MS = 300000; // a five minute shift
-  const ATTACK_TYPES = ['sqli', 'xss', 'traversal', 'cmdi', 'ssrf', 'bruteforce', 'idor'];
+  const ATTACK_TYPES = ['sqli', 'xss', 'brute', 'path', 'cmdi', 'idor', 'ssrf'];
 
   // ---------- tuning (all times in simulated milliseconds) ----------
   const STEP_MS = 100;             // internal fixed time step
@@ -27,6 +27,7 @@
   const STREAK_CAP = 5;
   const WRONG_PENALTY = 15;        // a wrong response
   const FALSE_ALARM_PENALTY = 10;  // pointing at an ordinary request
+  const NEAR_PENALTY = 3;          // clicking a real but not-the-clearest line of the right alert
   const MISS_PENALTY = 40;         // an alert that was never dealt with
   const WRONG_ACCURACY_COST = 0.25; // each wrong response takes this much off that alert's accuracy credit
   const GRADES = [[0.9, 'A'], [0.75, 'B'], [0.55, 'C'], [0.35, 'D']]; // minimum accuracy; anything lower is F
@@ -56,7 +57,7 @@
         opt('d', 'Tell customers not to click strange links', 'Awareness helps, but the flaw is in the page itself and the browser runs the script without any extra click.')
       ]
     },
-    traversal: {
+    path: {
       title: 'Unusual requests to file downloads', severity: 'medium',
       options: [
         opt('a', 'Strip "../" out of the URL and carry on', 'Attackers use encoded and doubled forms like ..%2f and ....// that slip past a simple filter.'),
@@ -83,7 +84,7 @@
         opt('d', 'Add a warning above the preview box', 'A warning is read by people. The attacker is sending requests straight to the server.')
       ]
     },
-    bruteforce: {
+    brute: {
       title: 'Unusual activity on the login page', severity: 'low',
       options: [
         opt('a', 'Relax the password rules so people remember them', 'Weaker passwords make guessing easier, which is the opposite of what is needed.'),
@@ -165,7 +166,7 @@
       ];
       return out;
     },
-    traversal() {
+    path() {
       return [
         ln('GET', '/download?file=..%2Fconfig.php', 400),
         ln('GET', '/download?file=....//....//etc/passwd', 400),
@@ -203,7 +204,7 @@
         ln('GET', '/preview?url=http://[::1]/', 504)
       ];
     },
-    bruteforce(rng) {
+    brute(rng) {
       const out = [];
       const fails = 8 + rng.int(3);
       for (let i = 0; i < fails; i++) out.push(ln('POST', '/login', 401));
@@ -257,7 +258,7 @@
       seed, elapsed: 0, ended: false, score: 0, streak: 0, lines: [], alerts: [],
       stats: { proofs: 0, falseAlarms: 0, wrongAnswers: 0, resolved: 0, missed: 0 },
       _rng: rng, _visitors: makeVisitors(rng), _plan: plan, _next: 0, _pending: [],
-      _nextLine: 1, _lineById: {}
+      _nextLine: 1, _lineById: {}, _acc: 0
     };
   }
 
@@ -343,7 +344,7 @@
   function tick(shift, dtMs) {
     const events = [];
     if (shift.ended || !(dtMs > 0)) return events;
-    shift._acc = (shift._acc || 0) + dtMs;
+    shift._acc += dtMs;
     while (shift._acc >= STEP_MS && !shift.ended) {
       shift._acc -= STEP_MS;
       step(shift, events);
@@ -368,7 +369,12 @@
       shift.stats.falseAlarms++;
       return { kind: 'false-alarm', delta: -FALSE_ALARM_PENALTY };
     }
-    if (!line.proof) return { kind: 'false-alarm', delta: 0, near: true }; // right attack, but not the clearest line
+    if (!line.proof) { // right attack, but not the clearest line: a small cost so clicking around does not pay
+      shift.score -= NEAR_PENALTY;
+      shift.streak = 0;
+      shift.stats.falseAlarms++;
+      return { kind: 'false-alarm', delta: -NEAR_PENALTY, near: true };
+    }
     if (alert.status === 'proved') return { kind: 'already', delta: 0 };
     alert.status = 'proved';
     shift.score += PROVE_POINTS;
@@ -382,7 +388,7 @@
     if (shift.ended || !alert || !isLive(alert)) return { kind: 'closed', why: '', delta: 0 };
     if (alert.status === 'open') return { kind: 'not-proved', why: '', delta: 0 };
     const option = PLAYBOOK[alert.type].options.find((o) => o.id === optionId);
-    if (!option) return { kind: 'closed', why: '', delta: 0 };
+    if (!option) return { kind: 'unknown', why: '', delta: 0 };
     if (!option.correct) {
       alert.wrongTries++;
       shift.score -= WRONG_PENALTY;

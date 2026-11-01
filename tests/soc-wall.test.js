@@ -38,8 +38,10 @@ function playPerfect(shift) {
 
 test('constants', () => {
   assert.equal(W.SHIFT_MS, 300000);
-  assert.ok(W.COMPANY && W.HOST);
-  assert.deepEqual([...W.ATTACK_TYPES].sort(), Object.keys(W.PLAYBOOK).sort());
+  assert.equal(W.COMPANY, 'Tidewater Outfitters');
+  assert.equal(W.HOST, 'shop.tidewater-outfitters.local');
+  assert.deepEqual(W.ATTACK_TYPES, ['sqli', 'xss', 'brute', 'path', 'cmdi', 'idor', 'ssrf']);
+  assert.deepEqual(Object.keys(W.PLAYBOOK).sort(), [...W.ATTACK_TYPES].sort());
 });
 
 test('determinism: same seed same shift, different seed different attack order', () => {
@@ -97,7 +99,7 @@ test('bursts: 3+ lines, exactly one proof, brute force ends on a 200', () => {
       lines.forEach((l) => assert.equal(l.alertId, a.id));
       assert.equal(lines.filter((l) => l.proof).length, 1);
       assert.equal(lineOf(s, a.proofLineId).proof, true);
-      if (a.type === 'bruteforce') {
+      if (a.type === 'brute') {
         const last = lines[lines.length - 1];
         assert.equal(last.id, a.proofLineId);
         assert.equal(last.status, 200);
@@ -172,26 +174,83 @@ test('responding', () => {
   assert.equal(W.respond(s, a.id, correctId(a.type)).kind, 'closed');
 });
 
-test('speed matters, and guessing never beats answering right first time', () => {
-  const quick = W.createShift(4); const slow = W.createShift(4); const guess = W.createShift(4);
-  const aq = toFirstProof(quick); const as = toFirstProof(slow); const ag = toFirstProof(guess);
+test('speed matters: a faster correct fix scores more', () => {
+  const quick = W.createShift(4); const slow = W.createShift(4);
+  const aq = toFirstProof(quick); const as = toFirstProof(slow);
   for (let i = 0; i < 150; i++) W.tick(slow, 100); // 15 s later
-  [[quick, aq], [slow, as], [guess, ag]].forEach(([s, a]) => W.proveLine(s, a.id, a.proofLineId));
+  W.proveLine(quick, aq.id, aq.proofLineId); W.proveLine(slow, as.id, as.proofLineId);
   const q = W.respond(quick, aq.id, correctId(aq.type));
   const sl = W.respond(slow, as.id, correctId(as.type));
   assert.ok(q.delta > sl.delta);
+  assert.ok(quick.score > slow.score);
+});
 
-  // guess: every option in order, same moment as the quick player
-  const base = guess.score;
-  W.respond(guess, ag.id, wrongIds(ag.type)[0]);
-  W.respond(guess, ag.id, correctId(ag.type));
-  assert.ok(guess.score < quick.score);
-  assert.ok(base <= quick.score);
-  const every = W.createShift(4);
-  const ae = toFirstProof(every);
-  W.proveLine(every, ae.id, ae.proofLineId);
-  W.PLAYBOOK[ae.type].options.forEach((o) => W.respond(every, ae.id, o.id));
-  assert.ok(every.score < quick.score);
+test('trying every wrong option first never beats answering right first time', () => {
+  const first = W.createShift(4); const every = W.createShift(4);
+  const af = toFirstProof(first); const ae = toFirstProof(every);
+  W.proveLine(first, af.id, af.proofLineId); W.proveLine(every, ae.id, ae.proofLineId);
+  W.respond(first, af.id, correctId(af.type));
+  wrongIds(ae.type).forEach((id) => {
+    const before = every.score;
+    const r = W.respond(every, ae.id, id);
+    assert.equal(r.kind, 'wrong');
+    assert.ok(every.score < before);
+    assert.equal(ae.status, 'proved');
+  });
+  assert.equal(ae.wrongTries, wrongIds(ae.type).length);
+  assert.equal(W.respond(every, ae.id, correctId(ae.type)).kind, 'correct');
+  assert.ok(every.score <= first.score);
+  assert.ok(every.score < first.score);
+});
+
+test('unknown option id and closed alerts', () => {
+  const s = W.createShift(2);
+  const a = toFirstProof(s);
+  W.proveLine(s, a.id, a.proofLineId);
+  const before = s.score;
+  const r = W.respond(s, a.id, 'zzz');
+  assert.equal(r.kind, 'unknown');
+  assert.equal(r.delta, 0);
+  assert.equal(s.score, before);
+  assert.equal(a.status, 'proved');
+  while (a.status !== 'missed') W.tick(s, 100);
+  assert.equal(W.respond(s, a.id, correctId(a.type)).kind, 'closed');
+  assert.equal(W.proveLine(s, a.id, a.proofLineId).kind, 'closed');
+});
+
+test('false alarms and near misses reset a real streak', () => {
+  const s = W.createShift(5);
+  // earn a streak of 2 through real correct answers
+  let done = 0;
+  while (done < 2) {
+    W.tick(s, 100);
+    s.alerts.forEach((a) => {
+      if (a.status === 'open' && done < 2 && lineOf(s, a.proofLineId)) {
+        W.proveLine(s, a.id, a.proofLineId);
+        assert.equal(W.respond(s, a.id, correctId(a.type)).kind, 'correct');
+        done++;
+      }
+    });
+  }
+  assert.equal(s.streak, 2);
+  while (!s.alerts.some((a) => a.status === 'open' && lineOf(s, a.proofLineId))) W.tick(s, 100);
+  const a = s.alerts.find((x) => x.status === 'open' && lineOf(s, x.proofLineId));
+  const normal = s.lines.find((l) => !l.alertId);
+  const fa = W.proveLine(s, a.id, normal.id);
+  assert.equal(s.streak, 0);
+
+  // near miss: another line of the same alert, small cost, streak reset
+  const other = s.lines.find((l) => l.alertId === a.id && !l.proof);
+  assert.ok(other, 'burst has a non-proof line on screen');
+  s.streak = 3;
+  const before = s.score;
+  const r = W.proveLine(s, a.id, other.id);
+  assert.equal(r.kind, 'false-alarm');
+  assert.equal(r.near, true);
+  assert.ok(r.delta < 0 && r.delta > fa.delta);
+  assert.equal(s.score, before + r.delta);
+  assert.equal(s.streak, 0);
+  assert.equal(a.status, 'open');
 });
 
 test('escalation: severity only rises, untouched alerts are missed, score and streak drop', () => {
