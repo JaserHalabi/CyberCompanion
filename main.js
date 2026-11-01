@@ -50,6 +50,7 @@ function registerIpcHandlers() {
     'lab:openMisconfigCredsLab':      ['misconfig-lab.html', 'Default Credentials Lab — CyberCompanion', 'creds'],
     'lab:openMisconfigLab':          ['misconfig-lab.html', 'Security Misconfiguration Challenge — CyberCompanion', 'challenge'],
     'lab:openIncidentLab':           ['incident-lab.html', 'Incident Investigation Challenge — CyberCompanion'],
+    'lab:openPhishingLab':            ['phishing-lab.html', 'Phishing Inbox Challenge — CyberCompanion'],
     'lab:openSocWallLab':            ['soc-wall-lab.html', 'SOC Wall Challenge — CyberCompanion']
   };
   Object.entries(LAB_WINDOWS).forEach(([channel, [file, title, lab]]) => {

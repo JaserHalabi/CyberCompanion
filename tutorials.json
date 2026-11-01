@@ -53,6 +53,12 @@
     "description": "Read the logs of a breach at Pinecrest Couriers, tag the evidence for each attack stage, and choose the fixes that contain it.",
     "requiresIncidentLab": true
   },
+  "phishing-lab": {
+    "name": "Phishing Inbox Challenge",
+    "module": "phishing",
+    "description": "Work the reported-phishing queue at Tidewater Outfitters: read the headers, links and attachments, call each email phishing or safe, point to the giveaway and choose the right response.",
+    "requiresPhishingLab": true
+  },
   "nmap-basic": {
     "name": "Basic Scan & Ping Sweep",
     "module": "nmap",

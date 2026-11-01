@@ -56,6 +56,7 @@ contextBridge.exposeInMainWorld('labAPI', {
 
   /** Open the incident investigation challenge window */
   openIncidentLab: () => ipcRenderer.invoke('lab:openIncidentLab'),
+  openPhishingLab: () => ipcRenderer.invoke('lab:openPhishingLab'),
 
   /** Open the SOC Wall challenge window */
   openSocWallLab: () => ipcRenderer.invoke('lab:openSocWallLab')

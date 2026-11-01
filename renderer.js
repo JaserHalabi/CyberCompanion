@@ -668,13 +668,92 @@ http or dns` } },
 },
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BLUE B3: Defenses & Remediation (shell — content arrives in a later task)
+// BLUE B3: Phishing Email Analysis
 // ─────────────────────────────────────────────────────────────────────────────
 {
-  id: 'defenses', track: 'blue', num: 'B3', short: 'defend',
+  id: 'phishing', track: 'blue', num: 'B3', short: 'phish',
+  title: 'Phishing Email Analysis',
+  subtitle: 'Triage a reported-phishing queue: read the headers, check where links and attachments really lead, decide phishing or safe, and respond in proportion to what the reporter did.',
+  tag: 'Blue B3 — Email Security',
+
+  concept: [
+    `<strong>Phishing</strong> is a message crafted to trick a person into doing something that helps the attacker: entering a password on a fake sign-in page, opening a booby-trapped attachment, or approving a payment. <strong>Business email compromise (BEC)</strong> is the quiet, expensive cousin. There is often no link and no attachment at all, just a believable email (a "CEO" asking for gift cards, a "supplier" with new bank details) that talks someone into moving money or data. Because BEC has no malware to detect, it is caught by people and process more than by filters.`,
+    `<strong>The display name proves nothing.</strong> The "From" line has two parts: a friendly name that the sender types in freely, and the real address in angle brackets. Anyone can set the name to "Tidewater IT Helpdesk" or "Your CEO". Mobile mail apps often show only the name, which attackers rely on. Always look at the actual address and domain, and watch for look-alikes (<code>tidewater-outfitters.example</code> instead of <code>tidewateroutfitters.example</code>, or <code>rn</code> standing in for <code>m</code>).`,
+    `<strong>SPF, DKIM and DMARC</strong> are three checks that the receiving mail server runs. <strong>SPF</strong> asks whether the sending server's IP is allowed to send for the <em>envelope sender</em> domain (the Return-Path / MAIL FROM). <strong>DKIM</strong> checks a cryptographic signature added by the sending domain (the <code>d=</code> value in the DKIM-Signature header) and shows the signed parts were not altered in transit. <strong>DMARC</strong> then requires that SPF or DKIM passed <em>and aligns</em> with the domain in the visible From address, and tells receivers what to do on failure (none, quarantine or reject). A pass proves only that the message really came from <em>that domain</em>, not that the domain is honest: an attacker can register <code>tidewater-payroll.example</code>, set up perfect SPF, DKIM and DMARC, and every check will pass. Read the results as a clue about forgery, never as a verdict about trust.`,
+    `<strong>Your job on the reported-phish queue</strong> is to look at each report, call it phishing or safe, point to the evidence, and choose a response. Most reports are harmless (newsletters, a real HR notice, a vendor invoice that is merely dull), and that is fine: a staff member who reports something that turns out to be safe is doing exactly what you want, so tell them so. Be fast on the dangerous ones and kind on the harmless ones, because people who get scolded stop reporting.`
+  ],
+
+  analogy: { emoji: '🎭', text: `Reading a suspicious email is like checking a stranger at the door who says they are from the electric company. The uniform and the name badge (the display name and logo) cost almost nothing to fake. What you actually check is the ID card (the real sender address), whether the company really sent them (SPF, DKIM and DMARC), and the route the van took to get here (the Received headers). Even a genuine ID only proves who they work for; it does not prove they are honest, so you also ask what they want from you.` },
+
+  steps: [
+    { title: 'Get the Raw Headers (Outlook and Gmail)', desc: `The inbox view hides the evidence; you need the full headers. Work on the reported message, and never click anything in it.<br><br><strong>Gmail</strong>: open the message, click the three dots beside Reply, and choose <strong>Show original</strong>. The page lists SPF, DKIM and DMARC results at the top and the full headers below; "Copy to clipboard" grabs everything.<br><br><strong>Outlook (desktop)</strong>: double-click the message to open it in its own window, then <strong>File → Properties</strong> and read the "Internet headers" box. <strong>Outlook on the web</strong>: open the message, then the three dots → <strong>View → View message source</strong> (some versions call it <strong>View message details</strong>). In every case, paste the headers into a text editor so you can read them properly. If your mail system lets reporters forward the original as an attachment (.eml), prefer that to plain forwarding, because forwarding rewrites the headers.`, code: null },
+    { title: 'Read the Received Chain Bottom-Up', desc: `Every server that handles the message adds a <code>Received:</code> header at the <strong>top</strong>, so the list is newest-first. The oldest hop, where the message entered the mail system, is at the <strong>bottom</strong>. Read from the bottom up to follow its journey. Look at the first hop: the sending server's name and IP, and whether it makes sense for the claimed sender. A "Tidewater" invoice first handed to the mail system by a server in an unrelated hosting range is a red flag. Hops added by the sender can be forged, but the ones added by your own gateway (the topmost) are trustworthy.`, code: { lang: 'text', text: `Received: from mx.tidewater.example by inbox.tidewater.example ...        <- newest (your server), trust this
+Received: from relay7.bulkmail.example (relay7.bulkmail.example [203.0.113.45])
+          by mx.tidewater.example ...                                  <- middle hop
+Received: from [10.4.2.19] (unknown [198.51.100.7])
+          by relay7.bulkmail.example ...                               <- oldest (read this first)` } },
+    { title: 'Read Authentication-Results', desc: `Your receiving server records its own verdict in the <code>Authentication-Results</code> header. This is the one to trust, because your server wrote it. Find the three results: <code>spf=</code>, <code>dkim=</code> and <code>dmarc=</code>. <code>pass</code> is good, <code>fail</code> and <code>softfail</code> are suspicious, and <code>none</code> means no result (no record or no signature). Note the domain attached to each result: SPF names the <strong>envelope</strong> domain (<code>smtp.mailfrom</code>), DKIM names the <strong>signing</strong> domain (<code>header.d</code>), and DMARC compares them to the <strong>From</strong> domain (<code>header.from</code>). A message can show <code>spf=pass</code> and still fail DMARC, because the passing domain was not the From domain (a misalignment). And remember that all-pass does not mean safe; see the look-alike domain step.`, code: { lang: 'text', text: `Authentication-Results: mx.tidewater.example;
+  spf=fail (sender IP is 198.51.100.7) smtp.mailfrom=billing@tidewater-supply.example;
+  dkim=none;
+  dmarc=fail (p=none) header.from=tidewateroutfitters.example` } },
+    { title: 'Compare From, Reply-To and Return-Path', desc: `Three headers name three addresses. <strong>From</strong> is what the recipient sees. <strong>Return-Path</strong> is the envelope sender, where bounces go, and it is the address SPF checks. <strong>Reply-To</strong> is where your reply will actually be sent. Legitimate mail usually has matching or clearly related domains. Be suspicious when From says <code>dana.whitlock@tidewateroutfitters.example</code> but Reply-To is a free webmail address, or when Return-Path is an unrelated domain. Be careful, though: genuine marketing and ticketing systems also send on behalf of a company, so a mismatch is a lead to follow, not proof by itself.`, code: { lang: 'text', text: `From: "Dana Whitlock (CEO)" <dana.whitlock@tidewateroutfitters.example>
+Reply-To: dana.whitlock.office@mailbox.example      <- replies go somewhere else
+Return-Path: <bounce@mailer-d83.example>            <- envelope sender, not Tidewater` } },
+    { title: 'Check Where a Link Really Goes (Without Clicking)', desc: `The text of a link and its destination are two different things. In the email client, <strong>hover</strong> over the link and read the address in the status bar, or right-click and choose <strong>Copy link address</strong> (Gmail and Outlook both offer it), then paste it into a text editor, not the browser address bar. Read the domain from the right, up to the first single slash: in <code>https://login.tidewateroutfitters.example.attacker.example/</code> the real domain is <code>attacker.example</code>, because everything before it is just a subdomain. Be wary of URL shorteners, an IP address in place of a name, and a link whose visible text shows one address while the href points to another. If you must inspect the destination, use a URL scanner or an isolated analysis machine, never your normal browser.`, code: { lang: 'text', text: `Visible text:  https://portal.tidewateroutfitters.example/reset
+Real href:     https://tidewater-portal-reset.example/login?u=staff
+               the domain that matters is tidewater-portal-reset.example` } },
+    { title: 'Spot Look-Alike Domains and Check Them', desc: `Compare the sender domain character by character with the real one. Common tricks: an extra word (<code>tidewater-support.example</code>), a swapped top-level domain, <code>rn</code> for <code>m</code>, a zero for an <code>o</code>, or non-Latin letters that look identical. Then ask the DNS. <code>whois</code> shows when the domain was registered; a domain created a few days ago that is mailing "your CEO" is a strong signal. <code>dig TXT</code> shows the domain's SPF policy, and a DMARC policy lives at <code>_dmarc.</code> in front of the domain. Attackers can publish valid SPF and DMARC for their own look-alike, so a clean result only confirms the domain is configured, not that it belongs to who you think.`, code: { lang: 'bash', text: `# When was the domain registered? (look for Creation Date)
+whois tidewater-portal-reset.example
+
+# SPF policy: the TXT record that starts with v=spf1
+dig TXT tidewater-portal-reset.example
+
+# DMARC policy: the TXT record at _dmarc. that starts with v=DMARC1
+dig TXT _dmarc.tidewater-portal-reset.example
+# p=none (monitor only), p=quarantine (spam folder), p=reject (refuse)` } },
+    { title: 'Check Attachments Safely: Hash and Look Up, Never Open', desc: `Do not open the attachment to find out what it is. First look at the file name: a double extension such as <code>invoice.pdf.exe</code> is a classic trick (Windows can hide the last extension), and <code>.iso</code>, <code>.html</code>, <code>.htm</code>, <code>.lnk</code>, macro-enabled Office files (<code>.docm</code>, <code>.xlsm</code>) and password-protected archives deserve extra suspicion. Then save a copy in an isolated analysis environment and compute its SHA-256 hash, which identifies the exact file. Search that hash on a reputation service such as VirusTotal: searching a hash does not upload or run the file. A hash with no matches is not proof of safety (a brand-new file has no history), so combine it with the other evidence.`, code: { lang: 'bash', text: `# Linux / macOS
+sha256sum invoice_2291.pdf.exe
+
+# Windows PowerShell
+Get-FileHash .\\invoice_2291.pdf.exe -Algorithm SHA256
+
+# Paste the resulting hash into a reputation lookup (for example VirusTotal's search box).
+# Do NOT double-click, preview or "just open it to see".` } },
+    { title: 'Choose the Response by What the Reporter Did', desc: `The right response depends on how far the reporter got, so ask them. Start with the basics, then escalate:<br><br><strong>Nobody clicked or opened anything</strong>: <strong>purge</strong> the message from every mailbox that received it (search for the same sender or subject) and <strong>block</strong> the sender domain, the sending IP and any malicious URL or file hash.<br><br><strong>The reporter typed a password</strong>: do all of the above, plus <strong>reset the password</strong> and <strong>revoke active sessions and tokens</strong> (a reset alone can leave an attacker's session alive), check the mailbox for new forwarding rules, and review the account's sign-in logs.<br><br><strong>The reporter opened an attachment</strong>: do all of the above, plus <strong>isolate the device</strong> from the network and start an endpoint investigation. Treat any password typed on that machine as exposed too.<br><br>If the report is harmless, close it, thank the reporter and say what made it safe. If you are unsure, escalate rather than guess.`, code: null },
+    { title: 'Try It — Phishing Inbox', desc: `Put it all together in the <strong>Phishing Inbox Challenge</strong>. You are an analyst at Tidewater Outfitters working the reported-phishing queue. For each email, read the headers, links and attachments, call it phishing or safe, point to the giveaway, and choose the right response for what the reporter did. Remember that some reports are harmless, and calling a safe email phishing is a mistake too. Use the <strong>Launch Phishing Inbox</strong> button on this module's tutorial to open it.`, code: null },
+    { title: 'Legal and Ethical Use', desc: `Analyse only email that you are authorised to handle, such as your own organisation's reported messages or a lab corpus. Reported mail may contain private personal information, so share it only on a need-to-know basis. Never send test phishing emails to real people without written permission from the organisation, ideally through a sanctioned awareness-training programme, and never use real brand names or real people in your own practice material. Do not visit attacker links or open attachments from your normal workstation.`, code: null }
+  ],
+
+  defense: [
+    { title: 'Enforce DMARC at p=reject', desc: `Publish SPF and DKIM for all your legitimate senders, then publish a DMARC record and move it from <code>p=none</code> to <code>p=quarantine</code> to <code>p=reject</code> once the reports show your real mail passes. This stops attackers spoofing your exact domain. It does not stop look-alike domains or compromised real accounts, so it is one layer, not the whole answer.` },
+    { title: 'Multi-Factor Authentication, Ideally Phishing-Resistant', desc: `Even if someone types a password into a fake page, MFA means the password alone is not enough. Prefer phishing-resistant methods such as FIDO2 security keys or passkeys, which are bound to the real site and will not work on a look-alike. SMS codes and one-time passwords can still be relayed by a live phishing page.` },
+    { title: 'A Report Button and a Fast Purge Process', desc: `Give staff a one-click "Report phishing" button and a no-blame culture, then make sure the security team can search for and delete a malicious message from every mailbox within minutes. The speed of removal decides how many people get the chance to click.` },
+    { title: 'Attachment and Link Sandboxing with External-Sender Banners', desc: `Detonate attachments and scan or rewrite links in a sandbox before delivery, block risky file types (<code>.iso</code>, <code>.html</code> attachments, macro-enabled files from outside) and tag mail from outside the organisation with a clear "External" banner so an impersonated executive stands out.` },
+    { title: 'User Training and Simulated Exercises', desc: `Train people on the few habits that matter (check the real sender, distrust urgency, verify money or data requests through a second channel) and on reporting first. Run authorised simulations with written approval, and use the results to improve training, not to punish individuals.` }
+  ],
+
+  payloads: { headers: ['Header / Check', 'What to look for', 'Risk Detected'], rows: [
+    ['Authentication-Results: spf=fail',       'The sending IP is not authorised for the envelope sender domain',                           'Spoofed or forwarded sender'],
+    ['dmarc=fail (header.from=...)',           'Neither SPF nor DKIM passed in alignment with the visible From domain',                      'Domain impersonation'],
+    ['Reply-To differs from From',             'Replies go to a different domain, often a free webmail address',                             'Reply hijack / BEC'],
+    ['Return-Path domain mismatch',            'Envelope sender is an unrelated domain from the From address',                                'Spoofing or third-party sender'],
+    ['Link text does not match href',          'Hover shows a different domain than the text displayed',                                      'Credential-harvesting link'],
+    ['Look-alike domain',                      'tidewater-support.example, rn for m, extra word, swapped TLD; whois shows a new registration', 'Impersonated domain'],
+    ['Double extension',                       'invoice.pdf.exe or report.docx.js: the real type is the last extension',                      'Malware attachment'],
+    ['.iso / .html / .lnk / .docm attachment', 'Container or script file types that bypass filters or run code on open',                      'Malware delivery'],
+    ['Gift-card or urgent payment request',    'Executive asks for gift cards, secrecy or a rush wire, outside normal process',               'Business email compromise'],
+    ['Newly registered sender domain',         'whois creation date within days of the email',                                                'Throwaway attacker domain']
+  ]}
+},
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BLUE B4: Defenses & Remediation (shell — content arrives in a later task)
+// ─────────────────────────────────────────────────────────────────────────────
+{
+  id: 'defenses', track: 'blue', num: 'B4', short: 'defend',
   title: 'Defenses & Remediation',
   subtitle: 'Defenses for every attack topic: the fixes for each red-team module and the blue-team playbooks, in one place.',
-  tag: 'Blue B3 — Hardening',
+  tag: 'Blue B4 — Hardening',
 
   concept: [
     `This is how to defend what the red-team modules attack. Every attack in the learning path has a matching set of fixes, and this page is the single home for all of them, grouped by the module they belong to. Use the index to jump to a topic, then follow the link back to the attack if you want to see how it works first.`
@@ -1096,6 +1175,7 @@ function renderModule(mod) {
         { flag: 'requiresMisconfigCredsLab', fn: 'openMisconfigCredsLab', label: 'Launch Default Credentials Lab' },
         { flag: 'requiresMisconfigLab',        fn: 'openMisconfigLab',          label: 'Launch Security Misconfiguration Challenge' },
         { flag: 'requiresIncidentLab',         fn: 'openIncidentLab',           label: 'Launch Incident Investigation Challenge' },
+        { flag: 'requiresPhishingLab',         fn: 'openPhishingLab',           label: 'Launch Phishing Inbox' },
         { flag: 'requiresHeaderManipulation',  fn: 'openHeaderManipulationLab', label: 'Launch Header Manipulation Lab' },
         { flag: 'requiresCookieManipulation',  fn: 'openCookieManipulationLab', label: 'Launch Cookie Manipulation Lab' },
         { flag: 'requiresPriceTampering',      fn: 'openPriceTamperingLab',     label: 'Launch Price Tampering Lab' },
@@ -1644,6 +1724,10 @@ function startTutorial(tutorialKey) {
   }
   if (tut.requiresIncidentLab) {
     if (window.labAPI && window.labAPI.openIncidentLab) window.labAPI.openIncidentLab();
+    return;
+  }
+  if (tut.requiresPhishingLab) {
+    if (window.labAPI && window.labAPI.openPhishingLab) window.labAPI.openPhishingLab();
     return;
   }
 

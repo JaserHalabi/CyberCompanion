@@ -22,7 +22,7 @@ const LAB_FLAGS = ['requiresSQLiLab', 'requiresSQLiUnionLab', 'requiresXssReflec
   'requiresXssDomLab', 'requiresHeaderManipulation', 'requiresCookieManipulation',
   'requiresPriceTampering', 'requiresBurpLab', 'requiresMisconfigLab',
   'requiresMisconfigHeadersLab', 'requiresMisconfigDebugLab', 'requiresMisconfigFilesLab', 'requiresMisconfigCredsLab',
-  'requiresIncidentLab'];
+  'requiresIncidentLab', 'requiresPhishingLab'];
 
 test('tutorials.json: every tutorial is structurally valid and names a real module', () => {
   for (const [key, tut] of Object.entries(tutorials)) {
@@ -239,4 +239,18 @@ test('SOC Wall is wired through main, preload and the B1 challenge list', () => 
   assert.match(branch, /challenge-name">SOC Wall</);
   assert.match(branch, /window\.labAPI\.openSocWallLab\(\)[^>]*>Launch SOC Wall</);
   assert.ok(branch.indexOf('>SOC Wall<') < branch.indexOf('SOC Simulator (Simplified)'));
+});
+
+test('phishing lab is wired through main, preload and renderer', () => {
+  const main = read('main.js');
+  const preload = read('preload.js');
+  assert.match(main, /'lab:openPhishingLab':\s*\['phishing-lab\.html',\s*'Phishing Inbox Challenge — CyberCompanion'\]/);
+  assert.ok(preload.includes("openPhishingLab: () => ipcRenderer.invoke('lab:openPhishingLab')"));
+  assert.match(rendererSrc, /flag:\s*'requiresPhishingLab',\s*fn:\s*'openPhishingLab',\s*label:\s*'Launch Phishing Inbox'/);
+  assert.ok(rendererSrc.includes('tut.requiresPhishingLab) {'));
+  const t = tutorials['phishing-lab'];
+  assert.ok(t, 'phishing-lab entry');
+  assert.equal(t.name, 'Phishing Inbox Challenge');
+  assert.equal(t.module, 'phishing');
+  assert.equal(t.requiresPhishingLab, true);
 });
