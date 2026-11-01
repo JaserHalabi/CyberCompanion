@@ -63,3 +63,26 @@ test('pause stops ticking, and the page caps the time step it passes', () => {
   assert.match(html, /Math\.min\([^)]*MAX_DT_MS\)/);
   assert.match(html, /if \(!running \|\| paused/);
 });
+
+test('the page reads its tuning from the engine and shows the per-alert option order', () => {
+  const html = read();
+  const js = inlineScripts(html).join('\n');
+  assert.match(js, /var LIFETIME_MS = W\.LIFETIME_MS/);
+  assert.doesNotMatch(js, /70000/);
+  assert.doesNotMatch(js, /\(−40\)/);
+  assert.match(js, /W\.MISS_PENALTY/);
+  assert.match(js, /a\.optionIds/);
+  assert.match(js, /look for the request that succeeded/);
+});
+
+test('every option explains itself once the alert is resolved', () => {
+  const js = inlineScripts(read()).join('\n');
+  assert.match(js, /a\.status === 'resolved'\) p\.appendChild\(el\('div', last\.optionId === o\.id \? 'why ok'/);
+});
+
+test('scrollable panes use dark thin scrollbars', () => {
+  const html = read();
+  for (const sel of ['\.col-body', '\.log-body', '\.sheet']) {
+    assert.match(html, new RegExp(sel + ' \{ scrollbar-color: [^;]+; scrollbar-width: thin; \}'), sel);
+  }
+});

@@ -29,7 +29,8 @@
   const FALSE_ALARM_PENALTY = 10;  // pointing at an ordinary request
   const NEAR_PENALTY = 3;          // clicking a real but not-the-clearest line of the right alert
   const MISS_PENALTY = 40;         // an alert that was never dealt with
-  const WRONG_ACCURACY_COST = 0.25; // each wrong response takes this much off that alert's accuracy credit
+  const WRONG_ACCURACY_COST = 1 / 3; // each wrong response takes this much off that alert's accuracy credit
+  const LINE_ACCURACY_COST = 0.1;  // each false alarm or near miss takes this much off that alert's accuracy credit
   const GRADES = [[0.9, 'A'], [0.75, 'B'], [0.55, 'C'], [0.35, 'D']]; // minimum accuracy; anything lower is F
 
   const SEVERITIES = ['low', 'medium', 'high'];
@@ -45,13 +46,13 @@
         opt('a', BLOCK_IP, BLOCK_WHY),
         opt('b', 'Rewrite the product lookup to use parameterised queries', 'Parameters keep user input as data, so injected text can never change the shape of the SQL query.', true),
         opt('c', 'Hide the database error messages', 'Hiding errors only makes the attack quieter. The injection still works.'),
-        opt('d', 'Make every customer reset their password', 'Sensible after a leak is confirmed, but it does not close the hole. The attacker can read the new passwords the same way.')
+        opt('d', 'Add a firewall rule that rejects requests containing quotes or SQL keywords', 'Filters miss encoded and reworded payloads, and the query is still built from user text. Fix the code, not just the doorway.')
       ]
     },
     xss: {
       title: 'Unusual requests to the search page', severity: 'low',
       options: [
-        opt('a', 'Limit the search box to 20 characters', 'Short scripts still fit, and the page would still run whatever it is given.'),
+        opt('a', 'Strip <script> tags from the search box before saving', 'Attackers use other tags and handlers such as <img onerror=...>, so removing one tag leaves the page running whatever it is given.'),
         opt('b', 'Encode user input when it is shown on the page', 'Encoding turns < and > into plain text, so the browser displays the script instead of running it.', true),
         opt('c', BLOCK_IP, BLOCK_WHY),
         opt('d', 'Tell customers not to click strange links', 'Awareness helps, but the flaw is in the page itself and the browser runs the script without any extra click.')
@@ -62,15 +63,15 @@
       options: [
         opt('a', 'Strip "../" out of the URL and carry on', 'Attackers use encoded and doubled forms like ..%2f and ....// that slip past a simple filter.'),
         opt('b', BLOCK_IP, BLOCK_WHY),
-        opt('c', 'Make the downloads folder read-only', 'Read-only stops writing. This attacker is reading files, so nothing changes.'),
-        opt('d', 'Only serve files from an approved list, resolved inside the downloads folder', 'The server decides which files can leave. Whatever path the visitor types, it cannot climb out of the folder.', true)
+        opt('c', 'Make the downloads folder read-only and hide it from search engines', 'Read-only stops writing. This attacker is reading files, so nothing changes.'),
+        opt('d', 'Serve only approved files, resolved inside the downloads folder', 'The server decides which files can leave. Whatever path the visitor types, it cannot climb out of the folder.', true)
       ]
     },
     cmdi: {
       title: 'Unusual requests to the network tools page', severity: 'high',
       options: [
-        opt('a', 'Remove spaces from what visitors type', 'Easy to get around, for example with tabs or ${IFS}. The shell is still running attacker text.'),
-        opt('b', 'Stop building a shell command from user input; validate the address and call ping directly', 'With no shell involved, characters like ; and | are just text, so nothing extra can be run.', true),
+        opt('a', 'Filter out the characters ; & and | from the host box, then run the command as before', 'Easy to get around, for example with newlines, backticks or $(...). The shell is still running attacker text.'),
+        opt('b', 'Stop building shell commands from input; validate and call ping directly', 'With no shell involved, characters like ; and | are just text, so nothing extra can be run.', true),
         opt('c', BLOCK_IP, BLOCK_WHY),
         opt('d', 'Run the web server as an administrator', 'The opposite of what is needed. Commands injected into the server would run with even more power.')
       ]
@@ -78,8 +79,8 @@
     ssrf: {
       title: 'Unusual requests to the page preview feature', severity: 'medium',
       options: [
-        opt('a', 'Only fetch from an approved list of sites, and never internal or metadata addresses', 'The server can no longer be tricked into reaching places only it can see, such as the cloud metadata address.', true),
-        opt('b', 'Remove the preview feature from the menu', 'The endpoint is still there. Hiding a link does not stop someone typing the address.'),
+        opt('a', 'Fetch only from an approved list of sites, never internal addresses', 'The server can no longer be tricked into reaching places only it can see, such as the cloud metadata address.', true),
+        opt('b', 'Block requests to 127.0.0.1 and 10.x addresses, and allow anything else', 'A blocklist always misses something: other internal ranges, IPv6, or a name that points inside. The metadata address 169.254.169.254 is not even on it.'),
         opt('c', BLOCK_IP, BLOCK_WHY),
         opt('d', 'Add a warning above the preview box', 'A warning is read by people. The attacker is sending requests straight to the server.')
       ]
@@ -89,7 +90,7 @@
       options: [
         opt('a', 'Relax the password rules so people remember them', 'Weaker passwords make guessing easier, which is the opposite of what is needed.'),
         opt('b', BLOCK_IP, 'Helps for a moment, but they come back from another address. The account that was guessed is still at risk.'),
-        opt('c', 'Make the error say which part was wrong', 'Telling an attacker the username exists helps them. Keep login errors generic.'),
+        opt('c', 'Lock every account permanently after three failed attempts, until staff unlock it', 'Anyone can now lock out real customers on purpose, and a patient attacker just guesses slowly. Throttle instead.'),
         opt('d', 'Reset that account\'s password, then add rate limiting and MFA', 'The guessed password is retired, and slowing repeated tries plus a second factor stops this from working again.', true)
       ]
     },
@@ -146,22 +147,21 @@
 
   const BURSTS = {
     sqli(rng) {
-      const out = [ln('GET', '/products?id=1%27', 500), ln('GET', '/products?id=1%27%20OR%20%271%27%3D%271', 200)];
-      const cols = 5 + rng.int(3);
-      for (let i = 1; i <= cols; i++) out.push(ln('GET', '/products?id=1%20ORDER%20BY%20' + i + '--', 200));
-      out.push(ln('GET', '/products?id=1%20ORDER%20BY%20' + (cols + 1) + '--', 500));
+      const out = [ln('GET', '/products?id=1%27', 500), ln('GET', '/products?id=1%27%20OR%20%271%27%3D%271', 500)];
+      const cols = 3 + rng.int(3); // wrong column counts make the database error out
+      for (let i = 1; i <= cols; i++) out.push(ln('GET', '/products?id=-1%20UNION%20SELECT%20' + new Array(i).fill('NULL').join(',') + '--', 500));
       out.push(ln('GET', '/products?id=-1%20UNION%20SELECT%20username,password%20FROM%20users--', 200, true));
       return out;
     },
     xss(rng) {
       const out = [
-        ln('GET', '/search?q=%3Cscript%3Ealert(1)%3C/script%3E', 200),
-        ln('GET', '/search?q=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E', 200),
-        ln('GET', '/search?q=%22%3E%3Csvg%20onload%3Dalert(1)%3E', 200),
-        ln('GET', '/search?q=%3Cbody%20onload%3Dalert(1)%3E', 200),
-        ln('GET', '/search?q=%3Ciframe%20src%3Djavascript:alert(1)%3E', 200),
-        ln('GET', '/search?q=%3Cscript%3Eprompt(1)%3C/script%3E', 200),
-        ln('GET', '/search?q=%3Cdetails%20open%20ontoggle%3Dalert(1)%3E', 200),
+        ln('GET', '/search?q=%3Cscript%3Ealert(1)%3C/script%3E', 400),
+        ln('GET', '/search?q=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E', 400),
+        ln('GET', '/search?q=%22%3E%3Csvg%20onload%3Dalert(1)%3E', 400),
+        ln('GET', '/search?q=%3Cbody%20onload%3Dalert(1)%3E', 400),
+        ln('GET', '/search?q=%3Ciframe%20src%3Djavascript:alert(1)%3E', 400),
+        ln('GET', '/search?q=%3Cscript%3Eprompt(1)%3C/script%3E', 400),
+        ln('GET', '/search?q=%3Cdetails%20open%20ontoggle%3Dalert(1)%3E', 400),
         ln('GET', '/search?q=%3Cscript%3Enew%20Image().src%3D%27http://203.0.113.' + (10 + rng.int(200)) + '/c%3F%27%2Bdocument.cookie%3C/script%3E', 200, true)
       ];
       return out;
@@ -176,25 +176,25 @@
         ln('GET', '/download?file=../../../etc/passwd', 200, true),
         ln('GET', '/download?file=../../../etc/shadow', 403),
         ln('GET', '/download?file=../../../var/www/app/.env', 404),
-        ln('GET', '/download?file=../../../etc/hosts', 200)
+        ln('GET', '/download?file=../../../etc/hosts', 403)
       ];
     },
     cmdi() {
       return [
-        ln('GET', '/tools/ping?host=127.0.0.1;id', 200),
-        ln('GET', '/tools/ping?host=127.0.0.1%26%26whoami', 200),
-        ln('GET', '/tools/ping?host=127.0.0.1%7Cuname%20-a', 200),
-        ln('GET', '/tools/ping?host=127.0.0.1;ls%20-la', 200),
+        ln('GET', '/tools/ping?host=127.0.0.1;id', 400),
+        ln('GET', '/tools/ping?host=127.0.0.1%26%26whoami', 400),
+        ln('GET', '/tools/ping?host=127.0.0.1%7Cuname%20-a', 500),
+        ln('GET', '/tools/ping?host=127.0.0.1;ls%20-la', 500),
         ln('GET', '/tools/ping?host=%60id%60', 500),
-        ln('GET', '/tools/ping?host=127.0.0.1;sleep%205', 200),
+        ln('GET', '/tools/ping?host=127.0.0.1;sleep%205', 504),
         ln('GET', '/tools/ping?host=127.0.0.1;cat%20/etc/passwd', 200, true),
-        ln('GET', '/tools/ping?host=127.0.0.1;ls%20/var/www', 200)
+        ln('GET', '/tools/ping?host=127.0.0.1;ls%20/var/www', 500)
       ];
     },
     ssrf() {
       return [
-        ln('GET', '/preview?url=http://localhost/admin', 200),
-        ln('GET', '/preview?url=http://127.0.0.1:8080/', 200),
+        ln('GET', '/preview?url=http://localhost/admin', 403),
+        ln('GET', '/preview?url=http://127.0.0.1:8080/', 502),
         ln('GET', '/preview?url=http://10.0.0.5/', 504),
         ln('GET', '/preview?url=http://192.168.0.1/', 504),
         ln('GET', '/preview?url=http://10.0.0.8:3306/', 502),
@@ -215,7 +215,7 @@
       const out = [];
       const start = 3000 + rng.int(5000);
       const n = 10 + rng.int(3);
-      for (let i = 0; i < n; i++) out.push(ln('GET', '/api/orders/' + (start + i), 200, i === n - 1));
+      for (let i = 0; i < n; i++) out.push(ln('GET', '/api/orders/' + (start + i), i === n - 1 ? 200 : (i % 3 === 2 ? 404 : 403), i === n - 1));
       return out;
     }
   };
@@ -273,9 +273,10 @@
     const rng = shift._rng;
     const lines = BURSTS[entry.type](rng);
     const ip = rng.pick(['198.51.100', '203.0.113']) + '.' + (rng.int(200) + 20);
+    const optionIds = shuffle(rng, PLAYBOOK[entry.type].options.map((o) => o.id));
     const alert = {
       id: 'A' + (shift.alerts.length + 1), type: entry.type, severity: PLAYBOOK[entry.type].severity,
-      status: 'open', spawnedAt: entry.at, lineIds: [], proofLineId: null, answeredAt: null, wrongTries: 0
+      status: 'open', spawnedAt: entry.at, lineIds: [], proofLineId: null, answeredAt: null, wrongTries: 0, lineMistakes: 0, optionIds
     };
     const gap = BURST_MS / lines.length;
     lines.forEach((spec, i) => {
@@ -367,12 +368,14 @@
       shift.score -= FALSE_ALARM_PENALTY;
       shift.streak = 0;
       shift.stats.falseAlarms++;
+      alert.lineMistakes++;
       return { kind: 'false-alarm', delta: -FALSE_ALARM_PENALTY };
     }
     if (!line.proof) { // right attack, but not the clearest line: a small cost so clicking around does not pay
       shift.score -= NEAR_PENALTY;
       shift.streak = 0;
       shift.stats.falseAlarms++;
+      alert.lineMistakes++;
       return { kind: 'false-alarm', delta: -NEAR_PENALTY, near: true };
     }
     if (alert.status === 'proved') return { kind: 'already', delta: 0 };
@@ -417,7 +420,7 @@
       if (resolved) {
         rightFixes++;
         respMs += a.answeredAt - a.spawnedAt;
-        credit += Math.max(0, 1 - WRONG_ACCURACY_COST * a.wrongTries);
+        credit += Math.max(0, 1 - WRONG_ACCURACY_COST * a.wrongTries - LINE_ACCURACY_COST * a.lineMistakes);
       }
       const proof = shift._lineById[a.proofLineId];
       return {
@@ -435,7 +438,7 @@
   function trafficSeries(shift, buckets) {
     const out = new Array(buckets).fill(0);
     if (shift.elapsed <= 0) return out;
-    const last = Math.floor((shift.elapsed - 1) / 1000);
+    const last = Math.floor(shift.elapsed / 1000) - 1; // leave out the partial second so the right edge is not dragged down
     for (let i = shift.lines.length - 1; i >= 0; i--) {
       const idx = buckets - 1 - (last - Math.floor(shift.lines[i].t / 1000));
       if (idx < 0) { if (shift.lines[i].t < (last - buckets + 1) * 1000) break; continue; }
@@ -445,7 +448,7 @@
   }
 
   const SocWall = {
-    COMPANY, HOST, SHIFT_MS, ATTACK_TYPES, PLAYBOOK,
+    COMPANY, HOST, SHIFT_MS, LIFETIME_MS, MISS_PENALTY, ATTACK_TYPES, PLAYBOOK,
     createShift, tick, proveLine, respond, summary, formatLine, trafficSeries
   };
 

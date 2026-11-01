@@ -235,6 +235,7 @@ test('SOC Wall is wired through main, preload and the B1 challenge list', () => 
   const branch = rendererSrc.slice(start, rendererSrc.indexOf('} else if (window.TUTORIALS)', start));
   assert.ok(branch.includes('SOC Simulator (Simplified)'));
   assert.ok(branch.includes('window.__app.startSocSimulator()'));
+  assert.match(branch, /startSocSimulator\(\)[^>]*>Start Simplified Simulator</);
   assert.match(branch, /challenge-name">SOC Wall</);
   assert.match(branch, /window\.labAPI\.openSocWallLab\(\)[^>]*>Launch SOC Wall</);
   assert.ok(branch.indexOf('>SOC Wall<') < branch.indexOf('SOC Simulator (Simplified)'));

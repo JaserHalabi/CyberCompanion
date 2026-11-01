@@ -352,3 +352,150 @@ test('trafficSeries shows an attack burst as a spike', () => {
   assert.ok(Math.max(...series) > median);
   assert.equal(W.trafficSeries(W.createShift(1), 5).join(), '0,0,0,0,0');
 });
+
+// ---------- fix wave: fairness and un-gameability ----------
+const GRADE_RANK = { A: 4, B: 3, C: 2, D: 1, F: 0 };
+function optionsInOrder(shift, a) {
+  return a.optionIds.map((id) => W.PLAYBOOK[a.type].options.find((o) => o.id === id));
+}
+// Burst is complete once none of its lines are still waiting to arrive.
+function burstDone(shift, a) { return !shift._pending.some((p) => p.alert === a); }
+
+test('exports the tuning the page shows', () => {
+  assert.equal(W.LIFETIME_MS, 70000);
+  assert.equal(W.MISS_PENALTY, 40);
+});
+
+test('the correct option is not simply the longest one', () => {
+  let notLongest = 0;
+  W.ATTACK_TYPES.forEach((t) => {
+    const opts = W.PLAYBOOK[t].options;
+    const c = opts.find((o) => o.correct);
+    if (opts.some((o) => !o.correct && o.label.length >= c.label.length)) notLongest++;
+  });
+  assert.ok(notLongest >= 5, 'only ' + notLongest + ' types');
+});
+
+test('option order is stored per alert, is a permutation, varies, and is deterministic', () => {
+  const orders = {};
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = W.createShift(seed); runAll(s, 1000);
+    s.alerts.forEach((a) => {
+      const ids = W.PLAYBOOK[a.type].options.map((o) => o.id).sort();
+      assert.deepEqual(a.optionIds.slice().sort(), ids);
+      (orders[a.type] = orders[a.type] || new Set()).add(a.optionIds.join(''));
+    });
+  }
+  W.ATTACK_TYPES.forEach((t) => assert.ok(orders[t].size > 1, t + ' order never varies'));
+  const x = W.createShift(5); const y = W.createShift(5); runAll(x, 1000); runAll(y, 100);
+  assert.deepEqual(x.alerts.map((a) => a.optionIds), y.alerts.map((a) => a.optionIds));
+});
+
+test('player actions do not change the shift that follows', () => {
+  const quiet = W.createShift(8); const busy = W.createShift(8);
+  while (!busy.ended) {
+    W.tick(busy, 100); W.tick(quiet, 100);
+    busy.alerts.forEach((a) => { if (a.status === 'open') W.proveLine(busy, a.id, busy.lines[0].id); });
+  }
+  assert.deepEqual(busy.lines, quiet.lines);
+  assert.deepEqual(busy.alerts.map((a) => a.optionIds), quiet.alerts.map((a) => a.optionIds));
+});
+
+// A learner who proves each alert, then keeps picking the longest remaining option.
+function playLongest(shift) {
+  while (!shift.ended) {
+    W.tick(shift, 100);
+    shift.alerts.forEach((a) => {
+      if (a.status === 'open' && lineOf(shift, a.proofLineId)) W.proveLine(shift, a.id, a.proofLineId);
+      if (a.status === 'proved') {
+        const sorted = optionsInOrder(shift, a).slice().sort((p, q) => q.label.length - p.label.length);
+        for (const o of sorted) { if (W.respond(shift, a.id, o.id).kind === 'correct') break; }
+      }
+    });
+  }
+}
+
+test('always picking the longest option does not earn an A', () => {
+  let low = 0; let sum = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = W.createShift(seed); playLongest(s);
+    const g = W.summary(s).grade; sum += GRADE_RANK[g];
+    if (GRADE_RANK[g] <= GRADE_RANK.C) low++;
+  }
+  assert.ok(low >= 20, 'only ' + low + ' of 30 shifts graded C or lower');
+  assert.ok(sum / 30 < GRADE_RANK.B, 'average rank ' + sum / 30);
+});
+
+// A learner who clicks every line of a finished burst, then every option in listed order.
+function playClickEverything(shift) {
+  const done = {};
+  while (!shift.ended) {
+    W.tick(shift, 100);
+    shift.alerts.forEach((a) => {
+      if (done[a.id] || a.status !== 'open' || !burstDone(shift, a)) return;
+      done[a.id] = true;
+      a.lineIds.forEach((id) => W.proveLine(shift, a.id, id));
+      optionsInOrder(shift, a).forEach((o) => W.respond(shift, a.id, o.id));
+    });
+  }
+}
+
+test('clicking every line and every option grades D or lower', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = W.createShift(seed); playClickEverything(s);
+    const g = W.summary(s).grade;
+    assert.ok(GRADE_RANK[g] <= GRADE_RANK.D, 'seed ' + seed + ' graded ' + g);
+  }
+});
+
+test('line-click mistakes lower that alert\'s accuracy; careful play still gets an A', () => {
+  const careful = W.createShift(3); const sloppy = W.createShift(3);
+  const ac = toFirstProof(careful); const as = toFirstProof(sloppy);
+  while (!burstDone(sloppy, as)) { W.tick(sloppy, 100); W.tick(careful, 100); }
+  W.proveLine(sloppy, as.id, sloppy.lines.find((l) => !l.alertId).id);
+  W.proveLine(sloppy, as.id, as.lineIds.find((id) => id !== as.proofLineId));
+  W.proveLine(sloppy, as.id, as.proofLineId);
+  W.proveLine(careful, ac.id, ac.proofLineId);
+  W.respond(sloppy, as.id, correctId(as.type)); W.respond(careful, ac.id, correctId(ac.type));
+  assert.ok(W.summary(sloppy).accuracy < W.summary(careful).accuracy);
+  const perfect = W.createShift(11); playPerfect(perfect);
+  assert.equal(W.summary(perfect).grade, 'A');
+});
+
+test('every burst has exactly one successful line and it is the proof', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = W.createShift(seed); runAll(s, 1000);
+    s.alerts.forEach((a) => {
+      const ok = a.lineIds.map((id) => lineOf(s, id)).filter((l) => l.status >= 200 && l.status < 300);
+      assert.equal(ok.length, 1, 'seed ' + seed + ' ' + a.type + ' has ' + ok.length + ' successes');
+      assert.equal(ok[0].id, a.proofLineId);
+    });
+  }
+});
+
+test('stray clicks on the attack\'s own lines still cost after it is proved', () => {
+  const s = W.createShift(2);
+  const a = toFirstProof(s);
+  while (!burstDone(s, a)) W.tick(s, 100);
+  W.proveLine(s, a.id, a.proofLineId);
+  const other = a.lineIds.find((id) => id !== a.proofLineId);
+  const before = s.score;
+  const r = W.proveLine(s, a.id, other);
+  assert.equal(r.kind, 'false-alarm');
+  assert.equal(r.near, true);
+  assert.ok(r.delta < 0);
+  assert.equal(s.score, before + r.delta);
+  assert.equal(a.status, 'proved');
+  assert.equal(W.proveLine(s, a.id, a.proofLineId).kind, 'already');
+  assert.equal(W.proveLine(s, a.id, a.proofLineId).delta, 0);
+});
+
+test('trafficSeries ends at the last completed second', () => {
+  const s = W.createShift(1);
+  while (s.elapsed < 20500) W.tick(s, 100);
+  const series = W.trafficSeries(s, 10);
+  const inSecond = (n) => s.lines.filter((l) => Math.floor(l.t / 1000) === n).length;
+  assert.equal(series[9], inSecond(19));
+  assert.equal(series[8], inSecond(18));
+  assert.equal(W.trafficSeries(s, 3).join(), [17, 18, 19].map(inSecond).join());
+});
