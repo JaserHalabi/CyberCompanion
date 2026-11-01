@@ -18,9 +18,12 @@
   const WRONG_VERDICT_PENALTY = 30;
   const FALSE_ALARM_PENALTY = 10;     // pointing at an ordinary part of a phishing email
   const WRONG_RESPONSE_PENALTY = 15;
+  // Accuracy costs, tuned so blind clicking cannot reach grade C (best of seeds 1..5000: 0.500 always-phish, 0.458
+  // always-safe; a rare seed beyond 20000 can still reach C by luck). The brief's first values were 0.1 per false alarm and
+  // 1/3 per wrong response; with those, 11 of the first 5000 seeds graded C. Now 0.4 and 0.9.
   const VERDICT_ACCURACY_COST = 0.5;  // accuracy credit lost to a wrong verdict
-  const ALARM_ACCURACY_COST = 0.1;    // ... per false alarm
-  const RESPONSE_ACCURACY_COST = 1 / 3; // ... per wrong response
+  const ALARM_ACCURACY_COST = 0.4;    // ... per false alarm
+  const RESPONSE_ACCURACY_COST = 0.9; // ... per wrong response
   const FIRST_RECEIVED_MIN = 8 * 60 + 5; // the first report arrives at 08:05
   const GRADES = [[0.9, 'A'], [0.75, 'B'], [0.55, 'C'], [0.35, 'D']]; // minimum accuracy; anything lower is F
 
@@ -140,7 +143,7 @@
       subject: 'Your mailbox storage is almost full',
       body: [
         P('Hello {first},'),
-        P('Your Tidewater mailbox has used 98% of its storage allowance. Once it is full, new messages will not be delivered to you.'),
+        P('Your Tidewater mailbox has used 98% of its storage allowance. Please confirm your account to increase it.'),
         A('Increase my mailbox storage', 'https://mail-storage.tidewater-outfiters.example/signin'),
         P('Thank you,\nTidewater IT Support')
       ],
@@ -175,6 +178,7 @@
         'h-return-path': 'The mail was sent from an outside free-mail address, not from the company\'s own mail system.',
         'h-reply-to': 'The Reply-To is a different private mailbox, so any answer would go to the attacker rather than to the CEO.',
         'h-auth': 'The checks pass, but only for the outside free-mail domain freemail-hub.example. Anyone can send authenticated mail from their own account.',
+        b2: 'Saying the matter must stay secret and that calls are impossible is a CEO fraud tactic that stops you from checking.',
         b3: 'An urgent, secret request for gift card codes is a classic CEO fraud script: secrecy and speed stop you from checking.'
       },
       bad: ['freemail-hub.example']
@@ -185,16 +189,17 @@
       returnPath: 'accounts@harbourline-supply.example',
       hops: [['out8.bulkpost.example', '203.0.113.88']],
       auth: { spf: 'pass', dkim: 'none', dmarc: 'none' }, msgDomain: 'out8.bulkpost.example', mid: 'a77f0310.5521',
-      subject: 'Invoice INV-20931 and remittance details',
+      subject: 'Invoice INV-47188 and remittance details',
       body: [
         P('Hello {first},'),
-        P('Please find attached invoice INV-20931 for your recent order, together with our updated remittance details.'),
-        P('If you have any questions about the invoice, reply to this email and our team will help.')
+        P('Please find attached invoice INV-47188 for your recent order. Please note that our remittance details have changed; the new bank details are in the attached file.'),
+        A('harborline-supply.example/accounts', 'https://harborline-supply.example/accounts')
       ],
-      attachments: [{ name: 'INV-20931.iso', type: 'Disc image file', size: '4.2 MB' }],
+      attachments: [{ name: 'INV-47188.iso', type: 'Disc image file', size: '4.2 MB' }],
       tells: {
-        sender: 'Harbourline is not Tidewater\'s supplier. The real one is harborline-supply.example, and this look-alike adds a letter.',
-        'h-from': 'The sender domain harbourline-supply.example is a look-alike of the real supplier domain harborline-supply.example.',
+        sender: 'The sender domain is harbourline-supply.example, but the footer link in this same email points to harborline-supply.example. The sender is a look-alike with an extra letter.',
+        'h-from': 'The From domain harbourline-supply.example does not match harborline-supply.example, the supplier address shown in the email\'s own footer link.',
+        b2: 'Quietly changing the bank details that invoices are paid into is a classic invoice fraud move.',
         'h-return-path': 'The return path is on the look-alike supplier domain harbourline-supply.example.',
         'h-auth': 'DKIM and DMARC both say none, so nothing proves who sent this. A real supplier would normally sign its mail.',
         a1: 'An .iso disc image is not a normal invoice format. Attackers use it to smuggle malware past scanners.'
@@ -206,7 +211,7 @@
       from: ['Tidewater HR', 'hr-notices@' + DOMAIN],
       returnPath: 'hr-notices@' + DOMAIN,
       hops: [['mailer12.relay-hop.example', '203.0.113.77']],
-      auth: { spf: 'fail', dkim: 'none', dmarc: 'fail' }, msgDomain: 'mailer12.relay-hop.example', mid: '09bb7d1c.2084',
+      auth: { spf: 'fail', dkim: 'none', dmarc: 'fail' }, msgDomain: DOMAIN, mid: '09bb7d1c.2084',
       subject: 'Updated 2026 leave policy for your acknowledgement',
       body: [
         P('Dear {first},'),
@@ -235,15 +240,17 @@
       ],
       attachments: [],
       tells: {
-        'h-reply-to': 'The message comes from a real colleague\'s account, but replies are redirected to an outside mailbox. The account may be compromised, and the Reply-To would steer the payroll change to the attacker.'
+        'h-reply-to': 'The message comes from a real colleague\'s account, but replies are redirected to an outside mailbox. The account may be compromised, and the Reply-To would steer the payroll change to the attacker.',
+        b2: 'An unexpected request to redirect salary to new bank details is a classic payroll diversion fraud.',
+        b3: 'Asking you to reply for the new account number sends the conversation to the outside Reply-To address, and the attacker gets the payroll change.'
       }
     },
     {
       id: 'shared-budget', kind: 'phish', situations: ['none', 'password'],
       from: ['Dana Ruiz', 'notifications@sharebox-files.example'],
       returnPath: 'notifications@sharebox-files.example',
-      hops: [['out2.sharebox-files.example', '198.51.100.140']],
-      auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, msgDomain: 'out2.sharebox-files.example', mid: 'f81a2b6d.4402',
+      hops: [['out2.bulkpost.example', '198.51.100.140']],
+      auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, msgDomain: 'out2.bulkpost.example', mid: 'f81a2b6d.4402',
       subject: 'Dana shared "Q3 budget review" with you',
       body: [
         P('Hi {first},'),
@@ -255,28 +262,35 @@
       tells: {
         sender: 'The name says Dana Ruiz, a colleague, but the address belongs to an outside file-sharing domain, not tidewater-outfitters.local.',
         'h-from': 'The display name is a person at the company, but the address is on sharebox-files.example, an outside domain.',
+        'h-return-path': 'The return path is on sharebox-files.example as well, an outside domain rather than the company\'s.',
+        'h-auth': 'The checks pass, but only for sharebox-files.example, an outside domain. A pass does not make a sender a colleague.',
         b3: 'The link text shows a Tidewater address, but the real target is sharebox-files.example, an outside sign-in page.'
-      }
+      },
+      bad: ['sharebox-files.example']
     },
     {
       id: 'parcel-fee', kind: 'phish', situations: ['none', 'password'],
       from: ['Parcel Desk', 'delivery@swiftparcel-track.example'],
       returnPath: 'delivery@swiftparcel-track.example',
-      hops: [['mx-a.swiftparcel-track.example', '192.0.2.57']],
-      auth: { spf: 'fail', dkim: 'none', dmarc: 'fail' }, msgDomain: 'mx-a.swiftparcel-track.example', mid: '2b95e0aa.9013',
+      hops: [['mx-a.bulkpost.example', '192.0.2.57']],
+      auth: { spf: 'fail', dkim: 'none', dmarc: 'fail' }, msgDomain: 'mx-a.bulkpost.example', mid: '2b95e0aa.9013',
       subject: 'Your parcel could not be delivered',
       body: [
         P('Dear customer,'),
         P('We tried to deliver your parcel today but nobody was available to sign for it.'),
         P('Your parcel will be returned to the sender within 24 hours and a storage fee will apply unless you reschedule now.'),
-        A('https://track.swiftparcel.example/parcel/TW88213', 'https://swiftparcel-track.example/account/login?ref=TW88213')
+        A('https://track.swiftparcel.example/parcel/SP-90417', 'https://swiftparcel-track.example/account/login?ref=SP-90417')
       ],
       attachments: [],
       tells: {
+        sender: 'The sender domain is swiftparcel-track.example, but the courier\'s name in the link text is swiftparcel.example. The sender is a look-alike.',
+        'h-from': 'The From domain swiftparcel-track.example does not match swiftparcel.example, the courier domain shown in the link text.',
+        'h-return-path': 'The return path is on swiftparcel-track.example, the look-alike rather than swiftparcel.example.',
         'h-auth': 'SPF and DMARC fail, and DKIM is missing: the sending server is not authorised for this domain, which points to spoofing.',
         b3: 'Threatening a return and a fee within 24 hours is pressure designed to make you click before you think.',
         b4: 'The link text shows track.swiftparcel.example, but the real target is swiftparcel-track.example, a different domain with a login page.'
-      }
+      },
+      bad: ['swiftparcel-track.example']
     },
     {
       id: 'remittance-html', kind: 'phish', situations: ['none', 'attachment'],
@@ -289,7 +303,7 @@
       body: [
         P('Hello {first},'),
         P('A payment has been made to your department. The remittance advice is attached for your records.'),
-        P('Open the attached page in your browser to view the payment breakdown.')
+        P('Let us know if the amount does not match your records.')
       ],
       attachments: [{ name: 'Remittance_Advice.html', type: 'HTML document', size: '18 KB' }],
       tells: {
@@ -306,7 +320,7 @@
       subject: 'Account statement for October',
       body: [
         P('Hello {first},'),
-        P('Your October account statement is attached as a protected archive.'),
+        P('Your October account statement is attached.'),
         P('The password to open the archive is 4417.'),
         P('If you do not recognise any of the entries, please let us know.')
       ],
@@ -343,7 +357,7 @@
       from: ['Graham Holt', 'graham.holt@' + DOMAIN],
       returnPath: 'graham.holt@' + DOMAIN,
       hops: [['mailer31.relay-hop.example', '198.51.100.9']],
-      auth: { spf: 'fail', dkim: 'none', dmarc: 'fail' }, msgDomain: 'mailer31.relay-hop.example', mid: '90ff21d5.4468',
+      auth: { spf: 'fail', dkim: 'none', dmarc: 'fail' }, msgDomain: DOMAIN, mid: '90ff21d5.4468',
       subject: 'Quick favour',
       body: [
         P('{first},'),
@@ -354,7 +368,8 @@
       tells: {
         'h-received-1': 'An email from the CEO\'s internal address was handed to our gateway by an outside server (198.51.100.9), not by our own mail system.',
         'h-auth': 'SPF and DMARC fail: the sending server is not allowed to send for tidewater-outfitters.local, so the CEO\'s address is forged.',
-        b2: 'An urgent, confidential payment request that avoids phone calls is a standard CEO fraud script.'
+        b2: 'An urgent, confidential payment request that avoids phone calls is a standard CEO fraud script.',
+        b3: 'Asking for a personal mobile number and promising account details later moves the victim off company systems so the fraud cannot be checked.'
       }
     },
     {
@@ -367,7 +382,7 @@
       body: [
         P('You have a new voicemail.'),
         P('Caller: unknown number\nDuration: 0:42'),
-        P('Open the attached page to listen to the message.')
+        P('Messages are kept for seven days.')
       ],
       attachments: [{ name: 'Voicemail_0142.html', type: 'HTML document', size: '22 KB' }],
       tells: {
@@ -384,7 +399,7 @@
       from: ['IT Service Desk', 'servicedesk@' + DOMAIN],
       returnPath: 'servicedesk@' + DOMAIN,
       hops: [['mailer08.relay-hop.example', '203.0.113.34']],
-      auth: { spf: 'fail', dkim: 'none', dmarc: 'fail' }, msgDomain: 'mailer08.relay-hop.example', mid: '4a63d8e1.1556',
+      auth: { spf: 'fail', dkim: 'none', dmarc: 'fail' }, msgDomain: DOMAIN, mid: '4a63d8e1.1556',
       subject: 'Your password expires in 24 hours',
       body: [
         P('Hello {first},'),
@@ -427,7 +442,7 @@
       subject: 'Expense report awaiting your approval',
       body: [
         P('Hi {first},'),
-        P('An expense report has been submitted for your approval. The details are in the attached workbook.'),
+        P('An expense report has been submitted for your approval. The details are in the attached document.'),
         P('Please approve or reject each line in the document.')
       ],
       attachments: [{ name: 'Expenses_Oct_Approval.docm', type: 'Word macro-enabled document', size: '264 KB' }],
@@ -496,20 +511,19 @@
     },
     {
       id: 'safe-staff-survey', kind: 'safe', situations: ['odd'],
-      from: ['Tidewater People Team (via PollNest)', 'surveys@pollnest-mail.example'],
-      replyTo: 'people@' + DOMAIN,
-      returnPath: 'surveys@pollnest-mail.example',
-      hops: [['out3.pollnest-mail.example', '203.0.113.64']],
-      auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, msgDomain: 'out3.pollnest-mail.example', mid: '6f7ac1d4.9021',
+      from: ['Tidewater People Team', 'people@' + DOMAIN],
+      returnPath: 'people@' + DOMAIN,
+      hops: [['hr-notify.' + DOMAIN, '10.20.7.22']],
+      auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, msgDomain: DOMAIN, mid: '6f7ac1d4.9021',
       subject: 'Your response needed: Staff Survey 2026 closes Friday',
       body: [
         P('Hello {first},'),
         P('The annual Tidewater staff survey closes on Friday and we do not yet have your response. It takes about five minutes and your answers are anonymous.'),
-        A('https://pollnest-mail.example/s/tw-staff-2026', 'https://pollnest-mail.example/s/tw-staff-2026'),
+        A('https://pollnest-surveys.example/s/tw-staff-2026', 'https://pollnest-surveys.example/s/tw-staff-2026'),
         P('The survey was announced at Monday\'s all-hands and is linked from the intranet. Questions? Reply to this email.\nPeople Team')
       ],
       attachments: [],
-      real: 'The survey runs through PollNest, the third-party service the People Team announced. It passes SPF, DKIM and DMARC, the link matches its text, and the Reply-To points to the company\'s own People Team.'
+      real: 'It was sent by the People Team from the real company domain and passes SPF, DKIM and DMARC. The survey itself runs on PollNest, the third-party service announced on Monday, and the link goes to the same address it shows.'
     },
     {
       id: 'safe-courier-notice', kind: 'safe', situations: ['odd'],
@@ -732,8 +746,13 @@
     const e = findEmail(inbox, emailId);
     if (!e) return { kind: 'unknown', delta: 0, note: '' };
     if (e.status === 'closed') return { kind: 'closed', delta: 0, note: 'This report is already closed.' };
-    if (e.status === 'new' || e.kind === 'safe') return { kind: 'not-ready', delta: 0, note: 'Give your verdict first.' };
-    if (e.status === 'respond') return { kind: 'already', delta: 0, note: 'You have already found the giveaway. Choose the response.' };
+    if (e.status === 'new') return { kind: 'not-ready', delta: 0, note: 'Give your verdict first.' };
+    if (e.status === 'respond') {
+      return {
+        kind: 'already', delta: 0,
+        note: e.kind === 'phish' ? 'You have already found the giveaway. Choose the response.' : 'There is no evidence to find here. Choose the response.'
+      };
+    }
     const known = partId === 'sender' || e.headers.some((h) => h.id === partId) ||
       e.body.some((b) => b.id === partId) || e.attachments.some((a) => a.id === partId);
     if (!known) return { kind: 'unknown', delta: 0, note: '' };

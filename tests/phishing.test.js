@@ -207,11 +207,13 @@ test('false alarms, retries and out-of-order calls', () => {
   assert.equal(P.verdict(inbox, 'm99', 'phish').kind, 'closed');
   assert.equal(P.respond(inbox, 'm99', 'purge').kind, 'closed');
   assert.equal(P.pointAt(inbox, 'm99', 'sender').kind, 'unknown');
-  // safe emails never have an evidence step
+  // safe emails never have an evidence step: not-ready before the verdict, already after it
+  inbox.score = 0;
   const s = firstSafe(inbox);
   assert.equal(P.pointAt(inbox, s.id, 'sender').kind, 'not-ready');
   P.verdict(inbox, s.id, 'safe');
-  assert.deepEqual([P.pointAt(inbox, s.id, 'sender').kind, P.pointAt(inbox, s.id, 'sender').delta], ['not-ready', 0]);
+  assert.deepEqual([P.pointAt(inbox, s.id, 'sender').kind, P.pointAt(inbox, s.id, 'sender').delta], ['already', 0]);
+  assert.equal(inbox.score, 30);
 });
 
 test('a perfect run grades A and blind play grades D or F', () => {
@@ -226,7 +228,7 @@ test('a perfect run grades A and blind play grades D or F', () => {
     assert.equal(s.score, 8 * 100 + 4 * 80);
   }
   for (const mode of ['phish', 'safe']) {
-    for (const seed of SEEDS_25) {
+    for (let seed = 1; seed <= 2000; seed++) {
       const inbox = P.createInbox(seed);
       play(inbox, mode);
       for (const e of inbox.emails) assert.equal(e.status, 'closed');
@@ -260,16 +262,24 @@ test('summary lists tells and the right fix for every email', () => {
 
 test('mistakes cost accuracy credit and show up in the summary', () => {
   const inbox = P.createInbox(2);
-  const p = firstPhish(inbox);
-  P.verdict(inbox, p.id, 'safe');
+  const phish = inbox.emails.filter((e) => e.kind === 'phish');
+  const p = phish[0];
+  P.verdict(inbox, p.id, 'phish');
   P.pointAt(inbox, p.id, partIds(p).find((id) => !p.tells[id]));
   P.pointAt(inbox, p.id, Object.keys(p.tells)[0]);
   P.respond(inbox, p.id, p.optionIds.find((o) => o !== rightOption(p)));
-  const it = P.summary(inbox).items.find((i) => i.id === p.id);
-  assert.equal(it.wrongVerdict, true);
+  let it = P.summary(inbox).items.find((i) => i.id === p.id);
+  assert.equal(it.wrongVerdict, false);
   assert.equal(it.falseAlarms, 1);
   assert.equal(it.wrongResponses, 1);
-  assert.ok(Math.abs(it.credit - (1 - 0.5 - 0.1 - 1 / 3)) < 1e-9);
+  assert.equal(it.credit, 0); // 1 - 0.4 - 0.9, floored at 0
+  const q = phish[1];
+  P.verdict(inbox, q.id, 'safe');
+  it = P.summary(inbox).items.find((i) => i.id === q.id);
+  assert.equal(it.wrongVerdict, true);
+  assert.equal(it.credit, 0.5);
+  P.pointAt(inbox, q.id, partIds(q).find((id) => !q.tells[id]));
+  assert.ok(Math.abs(P.summary(inbox).items.find((i) => i.id === q.id).credit - 0.1) < 1e-9);
 });
 
 // ---- fairness: nothing suspicious hides outside the listed tells ----
@@ -289,7 +299,16 @@ test('safe emails check out completely', () => {
       }
       for (const at of e.attachments) assert.ok(/\.(pdf|xlsx|docx)$/.test(at.name) && !/\.\w+\.\w+$/.test(at.name), at.name);
       const home = e.sender.address.split('@')[1];
-      for (const h of e.headers.filter((x) => x.id === 'h-return-path')) assert.ok(h.value.includes(home) || h.value.includes('.example'));
+      // the return path is on the same domain as the From address
+      const rp = e.headers.find((x) => x.id === 'h-return-path').value;
+      assert.equal(rp.replace(/[<>]/g, '').split('@')[1], home, `${e.templateId}: return path domain`);
+      // no Reply-To that differs from From
+      const rt = e.headers.find((x) => x.id === 'h-reply-to');
+      if (rt) assert.equal(rt.value.replace(/[<>]/g, ''), e.sender.address, `${e.templateId}: reply-to`);
+      // a display name that claims Tidewater must come from the Tidewater domain
+      if (/tidewater/i.test(e.sender.name)) assert.equal(home, P.DOMAIN, `${e.templateId}: display name vs domain`);
+      // every outside domain in the sender, headers and links is a plain .example, with no look-alike of Tidewater
+      assert.ok(!/tidewat+er-outfi?tters\.example|tidewatter/.test(JSON.stringify(e)), e.templateId);
     }
   }
   assert.ok(seen.size >= 6);
@@ -316,6 +335,23 @@ test('phish templates list every part that carries their giveaway', () => {
     const allPass = /spf=pass/.test(a) && /dkim=pass/.test(a) && /dmarc=pass/.test(a);
     const namesBad = (tpl.bad || []).some((b) => a.includes(b));
     assert.equal(!!e.tells[AUTH_PART], !allPass || namesBad, `${tid}: auth line vs tell`);
+    // generic rule: an outside domain that a tell part points at (for links, the real target) must be a tell wherever it
+    // appears, apart from the Authentication-Results line, which has its own rule above
+    const outside = (s) => [...s.matchAll(/[a-z0-9.-]+\.(?:example|local)\b/g)]
+      .map((m) => m[0].split('.').slice(-2).join('.')).filter((d) => d !== P.DOMAIN);
+    const partsText = [
+      ['sender', e.sender.name + ' ' + e.sender.address, null],
+      ...e.headers.map((h) => [h.id, h.value, null]),
+      ...e.body.map((b) => [b.id, b.href ? b.href : b.text, b.kind]),
+      ...e.attachments.map((x) => [x.id, x.name, null])
+    ].filter(([pid]) => pid !== AUTH_PART);
+    const tellDomains = new Set();
+    for (const [pid, text] of partsText) if (e.tells[pid]) outside(text).forEach((d) => tellDomains.add(d));
+    for (const [pid, text] of partsText) {
+      for (const d of outside(text)) {
+        if (tellDomains.has(d)) assert.ok(e.tells[pid], `${tid}: ${pid} shares tell domain ${d} but is not a tell`);
+      }
+    }
     // a Reply-To is only present when it is a tell
     const rt = e.headers.find((h) => h.id === 'h-reply-to');
     if (rt) assert.ok(e.tells['h-reply-to'], `${tid}: reply-to not a tell`);
