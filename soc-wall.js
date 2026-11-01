@@ -27,10 +27,9 @@
   const STREAK_CAP = 5;
   const WRONG_PENALTY = 15;        // a wrong response
   const FALSE_ALARM_PENALTY = 10;  // pointing at an ordinary request
-  const NEAR_PENALTY = 3;          // clicking a real but not-the-clearest line of the right alert
   const MISS_PENALTY = 40;         // an alert that was never dealt with
   const WRONG_ACCURACY_COST = 1 / 3; // each wrong response takes this much off that alert's accuracy credit
-  const LINE_ACCURACY_COST = 0.1;  // each false alarm or near miss takes this much off that alert's accuracy credit
+  const LINE_ACCURACY_COST = 0.1;  // each false alarm takes this much off that alert's accuracy credit
   const GRADES = [[0.9, 'A'], [0.75, 'B'], [0.55, 'C'], [0.35, 'D']]; // minimum accuracy; anything lower is F
 
   const SEVERITIES = ['low', 'medium', 'high'];
@@ -42,6 +41,7 @@
   const PLAYBOOK = {
     sqli: {
       title: 'Unusual requests to the product page', severity: 'medium',
+      desc: 'The product page threw a run of database errors (500) for one visitor, then suddenly answered normally. Someone may be feeding it crafted input.',
       options: [
         opt('a', BLOCK_IP, BLOCK_WHY),
         opt('b', 'Rewrite the product lookup to use parameterised queries', 'Parameters keep user input as data, so injected text can never change the shape of the SQL query.', true),
@@ -51,6 +51,7 @@
     },
     xss: {
       title: 'Unusual requests to the search page', severity: 'low',
+      desc: 'The search page rejected a batch of searches full of odd characters and HTML-like text, all from the same visitor.',
       options: [
         opt('a', 'Strip <script> tags from the search box before saving', 'Attackers use other tags and handlers such as <img onerror=...>, so removing one tag leaves the page running whatever it is given.'),
         opt('b', 'Encode user input when it is shown on the page', 'Encoding turns < and > into plain text, so the browser displays the script instead of running it.', true),
@@ -60,6 +61,7 @@
     },
     path: {
       title: 'Unusual requests to file downloads', severity: 'medium',
+      desc: 'Someone is asking the download page for files outside the downloads folder. Most attempts were refused, but maybe not all.',
       options: [
         opt('a', 'Strip "../" out of the URL and carry on', 'Attackers use encoded and doubled forms like ..%2f and ....// that slip past a simple filter.'),
         opt('b', BLOCK_IP, BLOCK_WHY),
@@ -69,6 +71,7 @@
     },
     cmdi: {
       title: 'Unusual requests to the network tools page', severity: 'high',
+      desc: 'The network ping tool returned errors and timeouts for "hosts" that look nothing like an address.',
       options: [
         opt('a', 'Filter out the characters ; & and | from the host box, then run the command as before', 'Easy to get around, for example with newlines, backticks or $(...). The shell is still running attacker text.'),
         opt('b', 'Stop building shell commands from input; validate and call ping directly', 'With no shell involved, characters like ; and | are just text, so nothing extra can be run.', true),
@@ -78,6 +81,7 @@
     },
     ssrf: {
       title: 'Unusual requests to the page preview feature', severity: 'medium',
+      desc: 'The page preview feature was asked to fetch internal addresses that nobody outside the company should be able to reach.',
       options: [
         opt('a', 'Fetch only from an approved list of sites, never internal addresses', 'The server can no longer be tricked into reaching places only it can see, such as the cloud metadata address.', true),
         opt('b', 'Block requests to 127.0.0.1 and 10.x addresses, and allow anything else', 'A blocklist always misses something: other internal ranges, IPv6, or a name that points inside. The metadata address 169.254.169.254 is not even on it.'),
@@ -87,6 +91,7 @@
     },
     brute: {
       title: 'Unusual activity on the login page', severity: 'low',
+      desc: 'The login page saw a long run of failed logins from one address within a few seconds.',
       options: [
         opt('a', 'Relax the password rules so people remember them', 'Weaker passwords make guessing easier, which is the opposite of what is needed.'),
         opt('b', BLOCK_IP, 'Helps for a moment, but they come back from another address. The account that was guessed is still at risk.'),
@@ -96,6 +101,7 @@
     },
     idor: {
       title: 'Unusual activity on the orders API', severity: 'low',
+      desc: 'One visitor asked the orders API for many different order numbers in a row, and most were refused.',
       options: [
         opt('a', BLOCK_IP, BLOCK_WHY),
         opt('b', 'Use longer order numbers and nothing else', 'Harder to guess helps a little, but anyone who learns a number can still read that order.'),
@@ -371,13 +377,7 @@
       alert.lineMistakes++;
       return { kind: 'false-alarm', delta: -FALSE_ALARM_PENALTY };
     }
-    if (!line.proof) { // right attack, but not the clearest line: a small cost so clicking around does not pay
-      shift.score -= NEAR_PENALTY;
-      shift.streak = 0;
-      shift.stats.falseAlarms++;
-      alert.lineMistakes++;
-      return { kind: 'false-alarm', delta: -NEAR_PENALTY, near: true };
-    }
+    // any request from this attack proves it; the summary still shows the one that succeeded
     if (alert.status === 'proved') return { kind: 'already', delta: 0 };
     alert.status = 'proved';
     shift.score += PROVE_POINTS;

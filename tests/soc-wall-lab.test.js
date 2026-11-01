@@ -72,7 +72,18 @@ test('the page reads its tuning from the engine and shows the per-alert option o
   assert.doesNotMatch(js, /\(−40\)/);
   assert.match(js, /W\.MISS_PENALTY/);
   assert.match(js, /a\.optionIds/);
-  assert.match(js, /look for the request that succeeded/);
+});
+
+test('the learner filters the frozen log themselves; nothing marks the attack', () => {
+  const html = read();
+  const js = inlineScripts(html).join('\n');
+  assert.match(html, /<input id="logFilter" type="search"/);
+  assert.match(html, /id="logCount"/);
+  assert.match(js, /\$\('logFilter'\)\.addEventListener\('input'/);
+  assert.match(js, /pb\.desc/);
+  assert.doesNotMatch(html, /\.mine\b|'mine'|Highlighted rows/);
+  assert.doesNotMatch(js, /res\.near/);
+  assert.doesNotMatch(html, /\.lrow\.bad|status >= 400 \? ' bad'/, 'error lines are not coloured');
 });
 
 test('every option explains itself once the alert is resolved', () => {

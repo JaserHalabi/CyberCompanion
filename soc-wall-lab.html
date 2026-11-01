@@ -77,8 +77,11 @@
 button.lrow { cursor: pointer; }
 button.lrow:hover { background: #151e29; color: #e8edf2; }
 .lrow.fresh { animation: rowin .4s ease-out; }
-.lrow.bad { color: #f2b3ae; }
-.lrow.mine { border-left-color: var(--amb); color: #dfe6ee; background: rgba(245, 185, 66, .06); }
+.log-filter { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line, #1f2a36); }
+.log-filter input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #2a3644; border-radius: 6px; background: #0b1118; color: #e8edf2; font: 12px/1.3 'JetBrains Mono', Consolas, monospace; }
+.log-filter input:focus { outline: none; border-color: var(--amb); }
+.log-filter input:disabled { opacity: .55; cursor: not-allowed; }
+.log-count { flex: none; font: 11px/1 'JetBrains Mono', monospace; color: var(--dim); }
 .lrow.picked { background: rgba(61, 220, 132, .12); border-left-color: var(--grn); color: #fff; }
 .lrow.nope { background: rgba(255, 93, 93, .1); }
 @keyframes rowin { from { opacity: 0; transform: translateY(5px); } }
@@ -89,8 +92,11 @@ button.lrow:hover { background: #151e29; color: #e8edf2; }
 /* respond panel */
 .respond { position: relative; }
 .rp-title { font-size: 14px; font-weight: 600; line-height: 1.35; color: #fff; }
+.rp-desc { margin-top: 12px; padding: 10px 12px; border: 1px solid #2a3644; border-radius: 6px; background: #0f1720; font-size: 13px; line-height: 1.5; color: #e8edf2; }
 .rp-sub { margin-top: 6px; font-size: 13px; line-height: 1.5; color: #b6c4d2; }
 .rp-step { margin-top: 12px; font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--amb); }
+.rp-label { margin-top: 12px; font-size: 12px; color: var(--dim); }
+.rp-label + .rp-proof { margin-top: 6px; }
 .rp-proof { margin-top: 12px; padding: 8px 10px; border: 1px solid rgba(61, 220, 132, .4); border-radius: 6px; background: rgba(61, 220, 132, .06); font: 11.5px/1.5 'JetBrains Mono', monospace; color: #bfeed2; overflow-wrap: anywhere; }
 .opt { display: block; width: 100%; margin-top: 7px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); color: #d5dbe1; font: inherit; font-size: 12.5px; line-height: 1.4; text-align: left; cursor: pointer; }
 .opt:hover:not(:disabled) { border-color: #3d5066; color: #fff; }
@@ -170,6 +176,7 @@ button.lrow:hover { background: #151e29; color: #e8edf2; }
           </section>
           <section class="pn col" aria-label="Live log">
             <div class="col-head"><span class="lbl">Live log</span><span id="logTag" class="log-live-tag">Live</span></div>
+            <div class="log-filter"><input id="logFilter" type="search" autocomplete="off" spellcheck="false" placeholder="Select an alert to freeze and filter the log" aria-label="Filter the frozen log" disabled><span id="logCount" class="log-count"></span></div>
             <div class="log-body" id="logBody" tabindex="0"></div>
           </section>
           <section class="pn col respond" id="respondCol" aria-label="Respond">
@@ -207,6 +214,7 @@ function $(id) { return document.getElementById(id); }
 var LIFETIME_MS = W.LIFETIME_MS;  // from the engine: an unanswered alert is missed after this long
 var GRAPH_SECONDS = 60;
 var LOG_LIMIT = 200;          // rendered log lines kept in the DOM (the engine keeps all of them)
+var SNAPSHOT_LINES = 500;     // how much recent log an alert freezes for the learner to search
 var MAX_DT_MS = 1000;         // longest step handed to the engine in one go
 var TICK_EVERY_MS = 100;
 
@@ -331,10 +339,13 @@ document.addEventListener('visibilitychange', function () {
 });
 
 /* ───── selecting an alert and clicking lines ───── */
+$('logFilter').addEventListener('input', function () { if (selected) renderLog(); });
+
 function selectAlert(id) {
   if (!shift || paused || !running) return;
   var a = alertById(id);
   if (!a || !isLiveAlert(a)) return;
+  if (selected !== id) $('logFilter').value = '';
   selected = id;
   picked = {};
   buildSnapshotRange(a);
@@ -353,12 +364,11 @@ function clickLine(id) {
   var delta = res.delta;
   if (res.kind === 'proved') {
     picked[id] = 'picked';
-    setBrief('Proof found: that line shows the attack (+' + delta + '). Now choose the fix.', 'good');
+    setBrief('Proof found: that request is part of the attack (+' + delta + '). Now choose the fix.', 'good');
     floatPoints(delta);
   } else if (res.kind === 'false-alarm') {
     picked[id] = 'nope';
-    if (res.near) setBrief('Close: that is part of this activity, but look for the request that succeeded (' + fmtNum(delta) + ').', '');
-    else setBrief('False alarm: that is an ordinary request (' + fmtNum(delta) + ').', 'bad');
+    setBrief('False alarm: that is an ordinary request (' + fmtNum(delta) + ').', 'bad');
   } else if (res.kind === 'wrong-alert') {
     setBrief('That line belongs to a different alert. No change to your score.', '');
   } else if (res.kind === 'already') {
@@ -501,8 +511,8 @@ function updateTimers() {
 /* the log */
 function logRowText(l) { return W.formatLine(l); }
 
-function makeRow(l, clickable, mine) {
-  var r = el(clickable ? 'button' : 'div', 'lrow' + (l.status >= 400 ? ' bad' : '') + (mine ? ' mine' : ''), logRowText(l));
+function makeRow(l, clickable) {
+  var r = el(clickable ? 'button' : 'div', 'lrow', logRowText(l)); /* every line looks the same: reading the status is the skill */
   if (clickable) { r.type = 'button'; r.addEventListener('click', function () { clickLine(l.id); }); }
   r.title = logRowText(l);
   return r;
@@ -512,8 +522,8 @@ function buildSnapshotRange(a) {
   var idxs = a.lineIds.map(function (id) { return shift.lines.findIndex(function (l) { return l.id === id; }); }).filter(function (i) { return i >= 0; });
   var lo = idxs.length ? Math.min.apply(null, idxs) : shift.lines.length - 1;
   var hi = idxs.length ? Math.max.apply(null, idxs) : shift.lines.length - 1;
-  snapshotStart = Math.max(0, lo - 8);
-  snapshotEnd = Math.min(shift.lines.length - 1, hi + 8);
+  snapshotEnd = Math.max(hi, shift.lines.length - 1);
+  snapshotStart = Math.max(0, Math.min(lo - 20, snapshotEnd - SNAPSHOT_LINES + 1));
 }
 
 function renderLog() {
@@ -525,28 +535,44 @@ function renderLog() {
   if (a && isLiveAlert(a)) {
     $('logTag').textContent = 'Frozen on ' + a.id;
     $('logTag').className = 'snap-tag';
-    var ids = {}; a.lineIds.forEach(function (id) { ids[id] = true; });
+    setFilterEnabled(true);
+    var q = $('logFilter').value.trim().toLowerCase();
     var frag = document.createDocumentFragment();
     var end = Math.min(shift.lines.length - 1, Math.max(snapshotEnd, 0));
+    var total = 0, shown = 0;
     for (var i = snapshotStart; i <= end; i++) {
       var l = shift.lines[i];
-      var r = makeRow(l, true, !!ids[l.id]);
+      total++;
+      if (q && logRowText(l).toLowerCase().indexOf(q) < 0) continue;
+      shown++;
+      var r = makeRow(l, true);
       rowById[l.id] = r;
       frag.appendChild(r);
     }
     body.appendChild(frag);
+    if (!shown) body.appendChild(el('div', 'log-note', 'No lines match "' + $('logFilter').value.trim() + '". Try a shorter search.'));
+    $('logCount').textContent = q ? shown + ' of ' + total : total + ' lines';
     applyPicks();
-    body.scrollTop = 0;
+    body.scrollTop = q ? 0 : body.scrollHeight;
     return;
   }
+  setFilterEnabled(false);
   $('logTag').textContent = 'Live';
   $('logTag').className = 'log-live-tag';
   var from = Math.max(0, shift.lines.length - LOG_LIMIT);
   var f2 = document.createDocumentFragment();
-  for (var j = from; j < shift.lines.length; j++) f2.appendChild(makeRow(shift.lines[j], false, false));
+  for (var j = from; j < shift.lines.length; j++) f2.appendChild(makeRow(shift.lines[j], false));
   rendered = shift.lines.length;
   body.appendChild(f2);
   body.scrollTop = body.scrollHeight;
+}
+
+function setFilterEnabled(on) {
+  var f = $('logFilter');
+  if (f.disabled === !on) return;
+  f.disabled = !on;
+  if (!on) { f.value = ''; $('logCount').textContent = ''; }
+  f.placeholder = on ? 'Filter: a path, a status code, an address…' : 'Select an alert to freeze and filter the log';
 }
 
 function applyPicks() {
@@ -571,7 +597,7 @@ function syncLog() {
   var stick = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
   var frag = document.createDocumentFragment();
   for (var i = rendered; i < shift.lines.length; i++) {
-    var r = makeRow(shift.lines[i], false, false);
+    var r = makeRow(shift.lines[i], false);
     r.classList.add('fresh');
     frag.appendChild(r);
   }
@@ -597,13 +623,17 @@ function renderRespond() {
   p.appendChild(el('div', 'rp-sub', a.id + ' · ' + a.severity + ' severity'));
   if (a.status === 'open') {
     p.appendChild(el('div', 'rp-step', 'Step 1 of 2'));
-    p.appendChild(el('div', 'rp-sub', 'Find the line that proves it. Read the frozen log and click the single request that shows what the attacker achieved. Highlighted rows belong to this alert; ordinary requests cost points.'));
+    p.appendChild(el('div', 'rp-desc', pb.desc));
+    p.appendChild(el('div', 'rp-sub', 'The log is frozen. Use the filter above it to search for this activity (try a page path, a status code, then an address), and click any request from the attacker. Ordinary requests cost points.'));
     return;
   }
   if (a.status === 'missed') { p.appendChild(el('div', 'rp-sub', 'This alert was missed.')); return; }
   if (a.status === 'proved' || a.status === 'resolved') {
     var proof = shift.lines.find(function (l) { return l.id === a.proofLineId; });
-    if (proof) p.appendChild(el('div', 'rp-proof', W.formatLine(proof)));
+    if (proof) {
+      p.appendChild(el('div', 'rp-label', 'The request that shows what they achieved:'));
+      p.appendChild(el('div', 'rp-proof', W.formatLine(proof)));
+    }
     p.appendChild(el('div', 'rp-step', a.status === 'resolved' ? 'Resolved' : 'Step 2 of 2: choose the fix'));
     var last = lastChoice[a.id] || {};
     var tried = last.tried || [];

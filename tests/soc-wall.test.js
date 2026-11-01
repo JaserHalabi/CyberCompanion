@@ -115,6 +115,7 @@ test('playbook: 3-4 options, one correct (never a block), every option explains 
   W.ATTACK_TYPES.forEach((t) => {
     const p = W.PLAYBOOK[t];
     assert.ok(p.title);
+    assert.ok(p.desc && p.desc.length > 30, t + ' has a description');
     assert.ok(['low', 'medium', 'high'].includes(p.severity));
     assert.ok(p.options.length >= 3 && p.options.length <= 4);
     assert.equal(p.options.filter((o) => o.correct).length, 1);
@@ -218,7 +219,7 @@ test('unknown option id and closed alerts', () => {
   assert.equal(W.proveLine(s, a.id, a.proofLineId).kind, 'closed');
 });
 
-test('false alarms and near misses reset a real streak', () => {
+test('false alarms reset a real streak; any line of the attack proves it', () => {
   const s = W.createShift(5);
   // earn a streak of 2 through real correct answers
   let done = 0;
@@ -237,20 +238,20 @@ test('false alarms and near misses reset a real streak', () => {
   const a = s.alerts.find((x) => x.status === 'open' && lineOf(s, x.proofLineId));
   const normal = s.lines.find((l) => !l.alertId);
   const fa = W.proveLine(s, a.id, normal.id);
+  assert.equal(fa.kind, 'false-alarm');
+  assert.ok(fa.delta < 0);
   assert.equal(s.streak, 0);
 
-  // near miss: another line of the same alert, small cost, streak reset
+  // any request from the attack counts, not only the one that succeeded
   const other = s.lines.find((l) => l.alertId === a.id && !l.proof);
   assert.ok(other, 'burst has a non-proof line on screen');
-  s.streak = 3;
   const before = s.score;
   const r = W.proveLine(s, a.id, other.id);
-  assert.equal(r.kind, 'false-alarm');
-  assert.equal(r.near, true);
-  assert.ok(r.delta < 0 && r.delta > fa.delta);
+  assert.equal(r.kind, 'proved');
+  assert.ok(r.delta > 0);
   assert.equal(s.score, before + r.delta);
-  assert.equal(s.streak, 0);
-  assert.equal(a.status, 'open');
+  assert.equal(a.status, 'proved');
+  assert.equal(r.near, undefined);
 });
 
 test('escalation: severity only rises, untouched alerts are missed, score and streak drop', () => {
@@ -434,13 +435,15 @@ function playClickEverything(shift) {
     shift.alerts.forEach((a) => {
       if (done[a.id] || a.status !== 'open' || !burstDone(shift, a)) return;
       done[a.id] = true;
+      const first = shift.lines.findIndex((l) => l.id === a.lineIds[0]);
+      shift.lines.slice(Math.max(0, first - 12), first).forEach((l) => { if (!l.alertId) W.proveLine(shift, a.id, l.id); });
       a.lineIds.forEach((id) => W.proveLine(shift, a.id, id));
       optionsInOrder(shift, a).forEach((o) => W.respond(shift, a.id, o.id));
     });
   }
 }
 
-test('clicking every line and every option grades D or lower', () => {
+test('clicking down the log and every option grades D or lower', () => {
   for (let seed = 1; seed <= 30; seed++) {
     const s = W.createShift(seed); playClickEverything(s);
     const g = W.summary(s).grade;
@@ -453,7 +456,6 @@ test('line-click mistakes lower that alert\'s accuracy; careful play still gets 
   const ac = toFirstProof(careful); const as = toFirstProof(sloppy);
   while (!burstDone(sloppy, as)) { W.tick(sloppy, 100); W.tick(careful, 100); }
   W.proveLine(sloppy, as.id, sloppy.lines.find((l) => !l.alertId).id);
-  W.proveLine(sloppy, as.id, as.lineIds.find((id) => id !== as.proofLineId));
   W.proveLine(sloppy, as.id, as.proofLineId);
   W.proveLine(careful, ac.id, ac.proofLineId);
   W.respond(sloppy, as.id, correctId(as.type)); W.respond(careful, ac.id, correctId(ac.type));
@@ -473,7 +475,7 @@ test('every burst has exactly one successful line and it is the proof', () => {
   }
 });
 
-test('stray clicks on the attack\'s own lines still cost after it is proved', () => {
+test('stray clicks on the attack\'s own lines are free once it is proved', () => {
   const s = W.createShift(2);
   const a = toFirstProof(s);
   while (!burstDone(s, a)) W.tick(s, 100);
@@ -481,10 +483,9 @@ test('stray clicks on the attack\'s own lines still cost after it is proved', ()
   const other = a.lineIds.find((id) => id !== a.proofLineId);
   const before = s.score;
   const r = W.proveLine(s, a.id, other);
-  assert.equal(r.kind, 'false-alarm');
-  assert.equal(r.near, true);
-  assert.ok(r.delta < 0);
-  assert.equal(s.score, before + r.delta);
+  assert.equal(r.kind, 'already');
+  assert.equal(r.delta, 0);
+  assert.equal(s.score, before);
   assert.equal(a.status, 'proved');
   assert.equal(W.proveLine(s, a.id, a.proofLineId).kind, 'already');
   assert.equal(W.proveLine(s, a.id, a.proofLineId).delta, 0);
