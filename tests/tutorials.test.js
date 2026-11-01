@@ -224,3 +224,18 @@ test('incident lab is wired through main, preload, renderer and tutorials.json',
   const keys = Object.keys(tutorials);
   assert.ok(keys.indexOf('incident-lab') > keys.indexOf('misconfig-lab'));
 });
+
+test('SOC Wall is wired through main, preload and the B1 challenge list', () => {
+  const main = read('main.js');
+  const preload = read('preload.js');
+  const rendererSrc = read('renderer.js');
+  assert.match(main, /'lab:openSocWallLab':\s*\['soc-wall-lab\.html',\s*'SOC Wall Challenge — CyberCompanion'\]/);
+  assert.ok(preload.includes("openSocWallLab: () => ipcRenderer.invoke('lab:openSocWallLab')"));
+  const start = rendererSrc.indexOf("mod.id === 'soc-simulator'");
+  const branch = rendererSrc.slice(start, rendererSrc.indexOf('} else if (window.TUTORIALS)', start));
+  assert.ok(branch.includes('SOC Simulator (Simplified)'));
+  assert.ok(branch.includes('window.__app.startSocSimulator()'));
+  assert.match(branch, /challenge-name">SOC Wall</);
+  assert.match(branch, /window\.labAPI\.openSocWallLab\(\)[^>]*>Launch SOC Wall</);
+  assert.ok(branch.indexOf('>SOC Wall<') < branch.indexOf('SOC Simulator (Simplified)'));
+});

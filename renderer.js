@@ -1059,8 +1059,17 @@ function renderModule(mod) {
     list.innerHTML = `
       <div class="challenge-row">
         <div class="challenge-info">
-          <div class="challenge-name">Blue Team: Active Audit</div>
-          <div class="challenge-desc">Enter the Security Operations Center to monitor live traffic and neutralize threats.</div>
+          <div class="challenge-name">SOC Wall</div>
+          <div class="challenge-desc">Work a 5-minute shift in a live control room: triage alerts, prove each attack from the logs and choose the right fix.</div>
+        </div>
+        <div class="challenge-actions">
+          <button class="btn btn-boot" onclick="window.labAPI.openSocWallLab()">Launch SOC Wall</button>
+        </div>
+      </div>
+      <div class="challenge-row">
+        <div class="challenge-info">
+          <div class="challenge-name">SOC Simulator (Simplified)</div>
+          <div class="challenge-desc">The simpler version: monitor live traffic inside this window and neutralize threats.</div>
         </div>
         <div class="challenge-actions">
           <button class="btn btn-boot" onclick="window.__app.startSocSimulator()">Start SOC Simulator</button>

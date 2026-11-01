@@ -21,7 +21,8 @@ Created by **Jaser Halabi**
 
   Each module has a concept explanation, an analogy, a hands-on tutorial, and a reference table, plus an interactive tutorial overlay. Most modules also include an in-app simulator (terminal-style Nmap, Hydra and sqlmap simulators and a Burp-style intercept panel); Security Misconfiguration (Advanced A1) has its own practice labs instead.
 - **Blue-team section** (B1-B3):
-  - **SOC Analyst Simulator**: triage streaming log alerts, flag real threats, and pick the right remediation.
+  - **SOC Wall**: a 5-minute shift in a live control room in its own window; triage alerts, prove each attack from the logs and choose the right fix.
+  - **SOC Simulator (Simplified)**: triage streaming log alerts, flag real threats, and pick the right remediation.
   - **Network Traffic Analyst**: a Wireshark/tcpdump tutorial with a packet-capture lab and display-filter practice.
   - **Defenses**: one page collecting the fixes and mitigations for every attack covered in the red-team path.
 - **Advanced section** (A1-A2): Security Misconfiguration (OWASP A02:2025), with four guided labs and a chained challenge; and Incident Investigation, a defensive capstone where you read the logs of a breach, tag the evidence for each earlier attack and choose containment fixes.
