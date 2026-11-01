@@ -18,12 +18,16 @@
   const WRONG_VERDICT_PENALTY = 30;
   const FALSE_ALARM_PENALTY = 10;     // pointing at an ordinary part of a phishing email
   const WRONG_RESPONSE_PENALTY = 15;
-  // Accuracy costs, tuned so blind clicking cannot reach grade C (best of seeds 1..5000: 0.500 always-phish, 0.458
-  // always-safe; a rare seed beyond 20000 can still reach C by luck). The brief's first values were 0.1 per false alarm and
-  // 1/3 per wrong response; with those, 11 of the first 5000 seeds graded C. Now 0.4 and 0.9.
-  const VERDICT_ACCURACY_COST = 0.5;  // accuracy credit lost to a wrong verdict
-  const ALARM_ACCURACY_COST = 0.4;    // ... per false alarm
-  const RESPONSE_ACCURACY_COST = 0.9; // ... per wrong response
+  // Accuracy credit lost per email (each email starts at 1 and is floored at 0, with no cap on the cost of false alarms).
+  // Calling a phish Safe (the dangerous slip) and calling a safe email Phishing both cost 0.8. False alarms cost 0.15 for
+  // the first and 0.30 for each after; wrong responses 0.35 for the first and 0.70 for each after. So one honest slip is
+  // forgiven (a perfect inbox with one wrong response still grades A), while blind clicking piles up costs and grades D
+  // or F. Repeat clicks on a part already tried are free and do not count.
+  const MISSED_PHISH_COST = 0.8;      // a phish marked Safe
+  const FALSE_POSITIVE_COST = 0.8;    // a safe email marked Phishing
+  const ALARM_FIRST_COST = 0.15, ALARM_NEXT_COST = 0.30;
+  const RESPONSE_FIRST_COST = 0.35, RESPONSE_NEXT_COST = 0.70;
+  function escalating(n, first, next) { return n <= 0 ? 0 : first + next * (n - 1); }
   const FIRST_RECEIVED_MIN = 8 * 60 + 5; // the first report arrives at 08:05
   const GRADES = [[0.9, 'A'], [0.75, 'B'], [0.55, 'C'], [0.35, 'D']]; // minimum accuracy; anything lower is F
 
@@ -58,28 +62,27 @@
     'Priya Nair', 'Marcus Webb', 'Elena Rossi', 'Tomas Berg', 'Hannah Okafor', 'Dev Patel', 'Sofia Lindqvist',
     'Callum Reid', 'Aisha Rahman', 'Jonas Keller', 'Mei Tan', 'Liam Doyle', 'Nadia Costa', 'Owen Fraser'
   ];
+  // One shared pool per situation, used by phishing and safe emails alike, so a note never gives the verdict away.
   const NOTES = {
     none: [
       'I did not click anything. It just looked wrong to me, so I used the Report phishing button.',
       'Not sure about this one. I have not opened or clicked anything, I only read it.',
       'This landed in my inbox this morning and felt off. I have left it alone.',
-      'I was not expecting this, so I did not touch it and reported it straight away.'
-    ],
-    password: [
-      'I clicked the link and typed my password before I realised something was off. Sorry.',
-      'I followed the link and signed in. The page looked strange afterwards, so I am reporting it.',
-      'I entered my username and password on the page it sent me to, then got worried.'
-    ],
-    attachment: [
-      'I opened the attachment and nothing seemed to happen. Is that normal?',
-      'I double-clicked the attached file. It flashed up for a second and then nothing, so I reported it.',
-      'I opened the file to see what it was and now I am not sure I should have.'
-    ],
-    odd: [
+      'I was not expecting this, so I did not touch it and reported it straight away.',
       'This looked odd to me, so I am reporting it just in case. Could you check?',
       'It says it is urgent and I was not expecting it. Is it real?',
       'I do not recognise the wording of this one, can someone take a look?',
       'My team thinks this might be a scam. Can you confirm?'
+    ],
+    password: [
+      'I clicked the link and typed my password before I stopped to think. Sorry.',
+      'I followed the link and signed in, then started to worry about it, so I am reporting it.',
+      'I entered my username and password on the page it sent me to, then got worried.'
+    ],
+    attachment: [
+      'I opened the attachment and nothing seemed to happen. Is that normal?',
+      'I double-clicked the attached file, then stopped and reported it.',
+      'I opened the file to see what it was and now I am not sure I should have.'
     ]
   };
 
@@ -121,7 +124,16 @@
   };
   const SAFE_WHY = {
     block: 'This is a real sender. Blocking them would stop genuine mail reaching the company, and the report was a false positive, not an attack.',
-    reset: 'Nothing was compromised: the reporter only reported the email and typed nothing. Resetting their password would just be a disruption.'
+    reset: {
+      none: 'Nothing was compromised: the reporter only reported the email and typed nothing. Resetting their password would just be a disruption.',
+      password: 'Nothing was compromised: the link went to our real sign-in page, so the password was only ever typed into the company\'s own system. Resetting it would just be a disruption.',
+      attachment: 'Nothing was compromised: the reporter opened a plain document from a genuine sender, and no password was involved. Resetting it would just be a disruption.'
+    }
+  };
+  const SAFE_RELEASE_EXTRA = {
+    none: '',
+    password: ' The reporter signed in through that genuine link, so nothing was exposed.',
+    attachment: ' The reporter opened a plain document from a genuine sender, so nothing is at risk.'
   };
 
   // ---------- email templates ----------
@@ -168,7 +180,7 @@
       body: [
         P('{first},'),
         P('I am in back-to-back meetings all day and cannot take calls. I need a small favour and it has to stay between us for now.'),
-        P('Please buy five gift cards of 100 each from the shop around the corner today, scratch off the codes and send me photos of them. Do not mention this to anyone else. I will reimburse you tonight.'),
+        P('Please buy five gift cards of $100 each from the shop around the corner today, scratch off the codes and send me photos of them. Do not mention this to anyone else. I will reimburse you tonight.'),
         P('Graham')
       ],
       attachments: [],
@@ -355,6 +367,7 @@
     {
       id: 'ceo-wire', kind: 'phish', situations: ['none'],
       from: ['Graham Holt', 'graham.holt@' + DOMAIN],
+      replyTo: 'graham.holt.travel@freemail-hub.example',
       returnPath: 'graham.holt@' + DOMAIN,
       hops: [['mailer31.relay-hop.example', '198.51.100.9']],
       auth: { spf: 'fail', dkim: 'none', dmarc: 'fail' }, msgDomain: DOMAIN, mid: '90ff21d5.4468',
@@ -368,6 +381,7 @@
       tells: {
         'h-received-1': 'An email from the CEO\'s internal address was handed to our gateway by an outside server (198.51.100.9), not by our own mail system.',
         'h-auth': 'SPF and DMARC fail: the sending server is not allowed to send for tidewater-outfitters.local, so the CEO\'s address is forged.',
+        'h-reply-to': 'The Reply-To is an outside free-mail mailbox, so the reply asked for would go to the attacker, not to the CEO.',
         b2: 'An urgent, confidential payment request that avoids phone calls is a standard CEO fraud script.',
         b3: 'Asking for a personal mobile number and promising account details later moves the victim off company systems so the fraud cannot be checked.'
       }
@@ -460,7 +474,7 @@
       subject: 'You have been selected for a staff reward',
       body: [
         P('Congratulations {first}!'),
-        P('As a valued member of staff you have been selected to receive a 250 gift voucher.'),
+        P('As a valued member of staff you have been selected to receive a $250 gift voucher.'),
         P('You must claim your reward within 2 hours, or it will be given to someone else.'),
         A('Sign in to claim your voucher', 'https://tidewater-rewards.example/claim/signin')
       ],
@@ -478,7 +492,7 @@
 
     // ----- safe (alarming, but they check out) -----
     {
-      id: 'safe-password-expiry', kind: 'safe', situations: ['odd'],
+      id: 'safe-password-expiry', kind: 'safe', situations: ['none', 'password'],
       from: ['IT Service Desk', 'servicedesk@' + DOMAIN],
       returnPath: 'servicedesk@' + DOMAIN,
       hops: [['it-notify.' + DOMAIN, '10.20.4.15']],
@@ -494,7 +508,7 @@
       real: 'It was sent by Tidewater\'s own IT from the real mail domain, passed SPF, DKIM and DMARC, and the link goes exactly where it says: the company\'s own single sign-on address.'
     },
     {
-      id: 'safe-supplier-invoice', kind: 'safe', situations: ['odd'],
+      id: 'safe-supplier-invoice', kind: 'safe', situations: ['none', 'attachment'],
       from: ['Harborline Supply Accounts', 'accounts@harborline-supply.example'],
       returnPath: 'accounts@harborline-supply.example',
       hops: [['mta2.harborline-supply.example', '198.51.100.31']],
@@ -510,7 +524,7 @@
       real: 'Harborline Supply is a known Tidewater supplier. SPF, DKIM and DMARC all pass for harborline-supply.example, the attachment is a plain PDF and the link goes to the supplier\'s own billing site.'
     },
     {
-      id: 'safe-staff-survey', kind: 'safe', situations: ['odd'],
+      id: 'safe-staff-survey', kind: 'safe', situations: ['none'],
       from: ['Tidewater People Team', 'people@' + DOMAIN],
       returnPath: 'people@' + DOMAIN,
       hops: [['hr-notify.' + DOMAIN, '10.20.7.22']],
@@ -526,7 +540,7 @@
       real: 'It was sent by the People Team from the real company domain and passes SPF, DKIM and DMARC. The survey itself runs on PollNest, the third-party service announced on Monday, and the link goes to the same address it shows.'
     },
     {
-      id: 'safe-courier-notice', kind: 'safe', situations: ['odd'],
+      id: 'safe-courier-notice', kind: 'safe', situations: ['none'],
       from: ['Northgate Courier', 'notifications@northgate-couriers.example'],
       returnPath: 'notifications@northgate-couriers.example',
       hops: [['mx.northgate-couriers.example', '192.0.2.88']],
@@ -542,7 +556,7 @@
       real: 'Northgate Courier is the company\'s usual courier. The email passes SPF, DKIM and DMARC for northgate-couriers.example, and the tracking link goes to the same host it shows.'
     },
     {
-      id: 'safe-compliance-training', kind: 'safe', situations: ['odd'],
+      id: 'safe-compliance-training', kind: 'safe', situations: ['none', 'password'],
       from: ['People Team', 'people@' + DOMAIN],
       returnPath: 'people@' + DOMAIN,
       hops: [['hr-notify.' + DOMAIN, '10.20.7.22']],
@@ -558,7 +572,7 @@
       real: 'It comes from the People Team on the real company domain, passes SPF, DKIM and DMARC, and the link goes to the company\'s own learning site, exactly as written.'
     },
     {
-      id: 'safe-access-card', kind: 'safe', situations: ['odd'],
+      id: 'safe-access-card', kind: 'safe', situations: ['none'],
       from: ['Facilities', 'facilities@' + DOMAIN],
       returnPath: 'facilities@' + DOMAIN,
       hops: [['fac-notify.' + DOMAIN, '10.20.9.40']],
@@ -573,7 +587,7 @@
       real: 'It was sent by Facilities from the real company domain and passes SPF, DKIM and DMARC. It asks you to collect a card from reception and contains no link or attachment.'
     },
     {
-      id: 'safe-signin-alert', kind: 'safe', situations: ['odd'],
+      id: 'safe-signin-alert', kind: 'safe', situations: ['none', 'password'],
       from: ['Tidewater Security Alerts', 'security-alerts@' + DOMAIN],
       returnPath: 'security-alerts@' + DOMAIN,
       hops: [['sec-notify.' + DOMAIN, '10.20.2.8']],
@@ -652,7 +666,8 @@
       wrongVerdict: false,
       falseAlarms: 0,
       wrongResponses: 0,
-      tellFound: null
+      tellFound: null,
+      tried: []
     };
   }
 
@@ -684,7 +699,7 @@
     const atT = rng.pick(phish.filter((t) => supports(t, 'attachment') && t !== pwT));
     const picks = phish.map((t) => ({ t, s: t === pwT ? 'password' : t === atT ? 'attachment' : rng.pick(t.situations) }));
     shuffle(rng, TEMPLATES.filter((t) => t.kind === 'safe')).slice(0, SAFE_COUNT)
-      .forEach((t) => picks.push({ t, s: 'odd' }));
+      .forEach((t) => picks.push({ t, s: rng.pick(t.situations) }));
     const order = shuffle(rng, picks);
     const staff = shuffle(rng, STAFF);
     let min = FIRST_RECEIVED_MIN;
@@ -708,8 +723,8 @@
 
   function optionWhy(email, optionId) {
     if (email.kind === 'safe') {
-      if (optionId === 'release') return templateOf(email).real;
-      return SAFE_WHY[optionId];
+      if (optionId === 'release') return templateOf(email).real + SAFE_RELEASE_EXTRA[email.situation];
+      return optionId === 'reset' ? SAFE_WHY.reset[email.situation] : SAFE_WHY[optionId];
     }
     return PHISH_WHY[optionId][email.situation];
   }
@@ -762,7 +777,9 @@
       e.status = 'respond';
       return { kind: 'tell', delta: TELL_POINTS, note: e.tells[partId] };
     }
+    if (e.tried.includes(partId)) return { kind: 'tried', delta: 0, note: 'You already checked that part.' };
     inbox.score -= FALSE_ALARM_PENALTY;
+    e.tried.push(partId);
     e.falseAlarms++;
     return { kind: 'false-alarm', delta: -FALSE_ALARM_PENALTY, note: 'That part looks ordinary. Keep looking.' };
   }
@@ -805,8 +822,10 @@
 
   function summary(inbox, elapsedMs) {
     const items = inbox.emails.map((e) => {
-      const credit = Math.max(0, 1 - VERDICT_ACCURACY_COST * (e.wrongVerdict ? 1 : 0) -
-        ALARM_ACCURACY_COST * e.falseAlarms - RESPONSE_ACCURACY_COST * e.wrongResponses);
+      const credit = Math.max(0, 1 -
+        (e.wrongVerdict ? (e.kind === 'phish' ? MISSED_PHISH_COST : FALSE_POSITIVE_COST) : 0) -
+        escalating(e.falseAlarms, ALARM_FIRST_COST, ALARM_NEXT_COST) -
+        escalating(e.wrongResponses, RESPONSE_FIRST_COST, RESPONSE_NEXT_COST));
       const right = rightOptionId(e);
       return {
         id: e.id, subject: e.subject, kind: e.kind, situation: e.situation, credit,
@@ -830,7 +849,7 @@
   }
 
   const PhishInbox = {
-    COMPANY, DOMAIN, INBOX_SIZE, PHISH_COUNT, SAFE_COUNT, TEMPLATES, GRADES,
+    COMPANY, DOMAIN, INBOX_SIZE, PHISH_COUNT, SAFE_COUNT, TEMPLATES, GRADES, NOTES,
     createInbox, verdict, pointAt, respond, summary, options, rightOptionId
   };
 

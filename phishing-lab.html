@@ -65,8 +65,11 @@
 .msg-body .part { margin-top: 8px; font-size: 13.5px; line-height: 1.6; color: #d5dbe1; }
 .msg-atts .part { display: inline-block; margin: 0; padding: 5px 10px; border-color: #26303a; background: var(--panel2); font-size: 12.5px; color: #d5dbe1; }
 .hdr-list .part { color: #b6c4d2; }
+.msg-body .part.link { color: #6db6ff; text-decoration: underline; text-underline-offset: 2px; }
+.part.msg-line { margin: 3px -6px -3px; }
+.part.checked { border-style: dashed; border-color: #34475b; opacity: .55; }
 .part.noted { border-color: var(--blu); background: #0f1a27; }
-.link-status { flex-shrink: 0; min-height: 26px; padding: 5px 12px; border-top: 1px solid var(--line); background: var(--panel2); font: 12px/1.4 'JetBrains Mono', monospace; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-status { flex-shrink: 0; min-height: 26px; padding: 5px 12px; border-top: 1px solid var(--line); background: var(--panel2); font: 12px/1.4 'JetBrains Mono', monospace; color: var(--dim); overflow-wrap: anywhere; word-break: break-all; max-height: 74px; overflow-y: auto; }
 
 /* analyst panel */
 .note-box { padding: 10px 12px; border: 1px solid #2a3644; border-radius: 6px; background: #0f1720; font-size: 13px; line-height: 1.5; color: #e8edf2; }
@@ -103,6 +106,8 @@
 .sum-row { padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); font-size: 12.5px; color: #b6c4d2; }
 .sum-row .t { font-size: 13px; font-weight: 600; color: #e8edf2; overflow-wrap: anywhere; }
 .sum-row .d { margin-top: 5px; line-height: 1.5; overflow-wrap: anywhere; }
+.sum-row .m { margin-top: 5px; font: 12px/1.5 'JetBrains Mono', monospace; color: var(--amb); overflow-wrap: anywhere; }
+.close-block .cb-m { margin-top: 4px; font: 12px/1.5 'JetBrains Mono', monospace; color: var(--amb); }
 .sum-row .d b { color: #e8edf2; font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -118,6 +123,7 @@
         <span class="desk-logo">PI</span>
         <span class="desk-name"><span id="companyName"></span> — reported phishing</span>
         <span class="desk-stat">
+          <button class="desk-btn" type="button" id="summaryBtn" hidden onclick="showSummary()">Summary</button>
           <span>Score <b id="scoreVal">0</b></span>
           <span><b id="progressVal">0</b> of <span id="totalVal">12</span> closed</span>
         </span>
@@ -154,7 +160,7 @@
           <p>Staff have used the Report phishing button. Twelve reports are waiting. Everything here is simulated and invented: the company, its staff and every address. Nothing touches a real system.</p>
           <ul>
             <li>Open a report, read the email and its headers, and make the call: Phishing or Safe.</li>
-            <li>If it is phishing, click the one part of the email that gives it away. Ordinary parts cost points.</li>
+            <li>If it is phishing, click a part of the email that gives it away. Ordinary parts cost points.</li>
             <li>Then pick what to do about the report. Real emails get released, so be sure before you call one phishing.</li>
             <li>There is no timer. Take the time to read.</li>
           </ul>
@@ -178,6 +184,7 @@ var startedAt = 0;
 var tab = 'message';
 var tried = {};               // emailId -> { optionId: why } for wrong responses
 var rightWhy = {};            // emailId -> why text of the response that closed the email
+var finishedMs = null;        // elapsed time, fixed the first time the summary opens
 
 $('companyName').textContent = P.COMPANY;
 $('introCompany').textContent = P.COMPANY;
@@ -204,7 +211,8 @@ function startInbox(seed) {
   inbox = P.createInbox(seed);
   startedAt = Date.now();
   inbox.startedAt = startedAt;
-  selected = null; tab = 'message'; tried = {}; rightWhy = {};
+  selected = null; tab = 'message'; tried = {}; rightWhy = {}; finishedMs = null;
+  $('summaryBtn').hidden = true;
   clear($('summaryPanel'));
   $('summaryPanel').classList.remove('show');
   $('introPanel').classList.remove('show');
@@ -236,7 +244,7 @@ function showTab(name) {
   $('headersView').hidden = tab !== 'headers';
 }
 
-function writeLinkStatus(href) { $('linkStatus').textContent = href || ''; }
+function writeLinkStatus(href) { $('linkStatus').textContent = href || ''; $('linkStatus').title = href || ''; }
 
 /* ───── answering ───── */
 function giveVerdict(choice) {
@@ -253,6 +261,7 @@ function clickPart(partId) {
   if (!e || e.status !== 'evidence') return; /* parts only answer during the evidence step */
   var res = P.pointAt(inbox, selected, partId);
   if (res.kind === 'tell' || res.kind === 'false-alarm') setBrief(res.note + ' (' + fmtDelta(res.delta) + ')');
+  else if (res.kind === 'tried') setBrief(res.note + ' No points lost.');
   else if (res.note) setBrief(res.note);
   afterAction();
 }
@@ -331,7 +340,8 @@ function renderQueue() {
 
 /* one clickable part: the same element and class for every part of every email */
 function makePart(e, partId, text, href) {
-  var p = el('div', 'part' + (e.status === 'evidence' ? ' live' : ''), text);
+  var checked = e.status === 'evidence' && e.tried.indexOf(partId) >= 0;
+  var p = el('div', 'part' + (e.status === 'evidence' ? ' live' : '') + (href !== undefined ? ' link' : '') + (checked ? ' checked' : ''), text);
   p.setAttribute('data-part', partId);
   p.setAttribute('tabindex', '0');
   p.setAttribute('role', 'button');
@@ -361,6 +371,7 @@ function addLine(parent, key, value) {
 function renderMessage() {
   var m = $('messageView'), h = $('headersView');
   clear(m); clear(h);
+  writeLinkStatus('');
   if (!inbox) return;
   var e = selected ? emailById(selected) : null;
   if (!e) { m.appendChild(el('div', 'empty', 'Open a report from the queue.')); return; }
@@ -432,6 +443,15 @@ function renderAnalyst() {
   }
 }
 
+/* what went wrong on one email, as short lines (from the summary item's counters) */
+function mistakeLines(it) {
+  var out = [];
+  if (it.wrongVerdict) out.push(it.kind === 'phish' ? 'Missed: you marked it Safe' : 'False positive: you marked it Phishing');
+  if (it.falseAlarms) out.push(it.falseAlarms + (it.falseAlarms === 1 ? ' ordinary part clicked' : ' ordinary parts clicked'));
+  if (it.wrongResponses) out.push(it.wrongResponses + (it.wrongResponses === 1 ? ' wrong response' : ' wrong responses'));
+  return out;
+}
+
 /* the closed state: the only place an email's explanations are read. panel is null when only marking the message. */
 function renderClosed(e, panel) {
   var s = P.summary(inbox);
@@ -443,6 +463,13 @@ function renderClosed(e, panel) {
     if (tellIds.indexOf(parts[i].getAttribute('data-part')) >= 0) parts[i].classList.add('noted');
   }
   if (!panel) return;
+  var slips = mistakeLines(item);
+  if (slips.length) {
+    var mb = el('div', 'close-block');
+    mb.appendChild(el('div', 'cb-h', 'What went wrong'));
+    slips.forEach(function (line) { mb.appendChild(el('div', 'cb-m', line)); });
+    panel.appendChild(mb);
+  }
   if (e.kind === 'phish') {
     var found = item.tells.filter(function (t) { return t.partId === e.tellFound; })[0];
     var fb = el('div', 'close-block');
@@ -469,7 +496,8 @@ function fmtElapsed(ms) {
 }
 
 function showSummary() {
-  var s = P.summary(inbox, Date.now() - startedAt);
+  if (finishedMs === null) finishedMs = Date.now() - startedAt;
+  var s = P.summary(inbox, finishedMs);
   var box = $('summaryPanel');
   clear(box);
   var sheet = el('div', 'sheet');
@@ -490,6 +518,7 @@ function showSummary() {
   review.forEach(function (it) {
     var row = el('div', 'sum-row');
     row.appendChild(el('div', 't', it.subject));
+    mistakeLines(it).forEach(function (line) { row.appendChild(el('div', 'm', line)); });
     if (it.tells.length) {
       row.appendChild(el('div', 'd', 'Giveaways:'));
       it.tells.forEach(function (t) { row.appendChild(el('div', 'd', t.label + ': ' + t.explanation)); });
@@ -502,11 +531,14 @@ function showSummary() {
   sheet.appendChild(rows);
   var act = el('div', 'sheet-actions');
   var nb = el('button', 'desk-btn primary', 'New inbox'); nb.type = 'button'; nb.addEventListener('click', function () { startInbox(Date.now()); });
+  var rv = el('button', 'desk-btn primary', 'Review emails'); rv.type = 'button';
+  rv.addEventListener('click', function () { box.classList.remove('show'); $('summaryBtn').hidden = false; setBrief('Browse any closed email. The Summary button in the top bar brings the results back.'); });
   var cb = el('button', 'desk-btn primary', 'Close'); cb.type = 'button'; cb.addEventListener('click', function () { window.close(); });
-  act.appendChild(nb); act.appendChild(cb);
+  act.appendChild(nb); act.appendChild(rv); act.appendChild(cb);
   sheet.appendChild(act);
   box.appendChild(sheet);
   box.classList.add('show');
+  $('summaryBtn').hidden = true;
   setBrief('Queue cleared. Here is how it went.');
 }
 

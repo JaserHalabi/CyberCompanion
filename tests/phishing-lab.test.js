@@ -108,3 +108,31 @@ test('re-rendering restores keyboard focus', () => {
   }
 });
 
+
+test('every link part looks like a link, tried parts look the same, and long targets fit', () => {
+  const html = read();
+  const css = styles(html);
+  assert.match(css, /\.msg-body \.part\.link \{[^}]*text-decoration: underline/);
+  assert.match(css, /\.part\.checked \{[^}]*dashed/);
+  assert.match(css, /\.link-status \{[^}]*overflow-wrap: anywhere/);
+  const js = inlineScripts(html).join('\n');
+  assert.match(js, /href !== undefined \? ' link'/);
+  assert.match(js, /e\.tried\.indexOf\(partId\)/);
+  const render = functionChunks(js).find((c) => c.name === 'renderMessage');
+  assert.match(render.text, /writeLinkStatus\(''\)/, 'a re-render clears the stale link status');
+  assert.match(js, /\.title = href/);
+});
+
+test('the summary says what went wrong and lets the learner browse the emails', () => {
+  const html = read();
+  const js = inlineScripts(html).join('\n');
+  for (const text of ['Missed: you marked it Safe', 'False positive: you marked it Phishing', 'ordinary part', 'wrong response']) {
+    assert.ok(js.includes(text), text);
+  }
+  assert.match(js, /mistakeLines\(it\)/);
+  assert.match(js, /mistakeLines\(item\)/);
+  assert.match(html, /id="summaryBtn"/);
+  assert.match(js, /'Review emails'/);
+  assert.match(html, /click a part of the email that gives it away/);
+  assert.doesNotMatch(html, /click the one part/);
+});
