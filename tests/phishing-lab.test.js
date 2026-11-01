@@ -95,3 +95,16 @@ test('scrollable panes use dark thin scrollbars', () => {
     assert.match(html, new RegExp(sel + ' \\{ scrollbar-color: [^;]+; scrollbar-width: thin; \\}'), sel);
   }
 });
+
+test('re-rendering restores keyboard focus', () => {
+  const js = inlineScripts(read()).join('\n');
+  assert.match(js, /function focusTarget\s*\(/);
+  assert.match(js, /function restoreFocus\s*\(/);
+  assert.match(js, /if \(t\) t\.focus\(\)/);
+  for (const fn of ['afterAction', 'selectEmail']) {
+    const c = functionChunks(js).find((x) => x.name === fn);
+    assert.match(c.text, /focusTarget\(\)/, fn + ' captures focus');
+    assert.match(c.text, /restoreFocus\(/, fn + ' restores focus');
+  }
+});
+

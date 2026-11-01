@@ -143,7 +143,7 @@
           </section>
           <section class="pn col" aria-label="Analyst panel">
             <div class="col-head"><span class="lbl">Analyst</span></div>
-            <div class="col-body" id="analystPanel"></div>
+            <div class="col-body" id="analystPanel" tabindex="-1"></div>
           </section>
         </div>
       </div>
@@ -218,10 +218,12 @@ function selectEmail(id) {
   if (!inbox || !emailById(id)) return;
   selected = id;
   $('linkStatus').textContent = '';
+  var f = focusTarget();
   updateStats();
   renderQueue();
   renderMessage();
   renderAnalyst();
+  restoreFocus(f);
 }
 
 function showTab(name) {
@@ -274,10 +276,31 @@ function chooseOption(optionId) {
 }
 
 function afterAction() {
+  var f = focusTarget();
   updateStats();
   renderQueue();
   renderMessage();
   renderAnalyst();
+  restoreFocus(f);
+}
+
+/* re-rendering replaces the focused element, so remember where focus was and put it back */
+function focusTarget() {
+  var a = document.activeElement;
+  if (!a || a === document.body) return null;
+  if (a.closest('#queueList')) return { zone: 'queue' };
+  if (a.hasAttribute('data-part')) return { zone: 'part', id: a.getAttribute('data-part') };
+  if (a.closest('#analystPanel')) return { zone: 'analyst' };
+  return null;
+}
+
+function restoreFocus(f) {
+  if (!f) return;
+  var t = null;
+  if (f.zone === 'queue') t = document.querySelector('#queueList .qrow.sel');
+  else if (f.zone === 'part') t = document.querySelector((tab === 'headers' ? '#headersView' : '#messageView') + ' [data-part="' + f.id + '"]');
+  else t = document.querySelector('#analystPanel .opt:not(:disabled)') || $('analystPanel');
+  if (t) t.focus();
 }
 
 /* ───── rendering ───── */
