@@ -7,6 +7,8 @@ CyberCompanion is an interactive, fully offline desktop application built with E
 Created by **Jaser Halabi**
 [LinkedIn Profile](https://www.linkedin.com/in/jaser-halabi/)
 
+![CyberCompanion home screen](docs/screenshots/home.png)
+
 ---
 
 ## 🎯 Features
@@ -31,6 +33,20 @@ Created by **Jaser Halabi**
 - **Terminal-style interface**: monospace UI with a collapsible sidebar, a home screen with a "continue" row that remembers your last module.
 - **Legal-use framing**: every tutorial states that the commands are for systems you own or the built-in labs. Wordlists and credentials are referenced, not shipped.
 
+## 📸 Screenshots
+
+| SQL injection module | SQL injection lab |
+| --- | --- |
+| ![SQL injection module](docs/screenshots/module-sqli.png) | ![SQL injection lab](docs/screenshots/sqli-lab.png) |
+
+| Burp Suite interception lab | SOC Wall |
+| --- | --- |
+| ![Burp Suite interception lab](docs/screenshots/burp-lab.png) | ![SOC Wall](docs/screenshots/soc-wall.png) |
+
+| Phishing Inbox | Incident investigation |
+| --- | --- |
+| ![Phishing Inbox](docs/screenshots/phishing-inbox.png) | ![Incident investigation](docs/screenshots/incident-lab.png) |
+
 ## 🛠️ Technology Stack
 
 - **Framework**: [Electron](https://www.electronjs.org/)
@@ -47,8 +63,8 @@ Created by **Jaser Halabi**
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/JaserHalabi/CyberAcademy.git
-   cd CyberAcademy
+   git clone https://github.com/JaserHalabi/CyberCompanion.git
+   cd CyberCompanion
    ```
 
 2. **Install dependencies**
