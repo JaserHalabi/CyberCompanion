@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const W = require('../soc-wall.js');
+const W = require('../src/labs/soc-wall/soc-wall.js');
 
 function runAll(shift, step) {
   const events = [];

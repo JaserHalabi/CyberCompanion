@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const C = require('../lab-incident.js');
+const C = require('../src/labs/incident/lab-incident.js');
 
 const byId = {};
 C.SOURCES.forEach((s) => { byId[s.id] = s; });

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stored XSS Lab - CyberCompanion</title>
+<link rel="stylesheet" href="../shared/lab-shell.css">
+<link rel="stylesheet" href="lab-xss.css">
+<style>
+/* ─── Crumb & Co. recipes (recipes.crumbandco.local) ─── */
+.cc { min-height: 100%; display: flex; flex-direction: column; background: #fffaf3; color: #2b2118; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; }
+.cc a { color: inherit; text-decoration: none; }
+.cc-head { display: flex; align-items: center; gap: 26px; padding: 14px 28px; background: #fff; border-bottom: 1px solid #efe4d6; }
+.cc-logo { font: italic 700 24px/1 Georgia, serif; color: #b04a22; white-space: nowrap; }
+.cc-nav { display: flex; gap: 20px; font-size: 13.5px; white-space: nowrap; overflow: hidden; }
+.cc-nav a:hover { color: #b04a22; }
+.cc-acct { margin-left: auto; font-size: 13px; white-space: nowrap; }
+.cc-main { flex: 1; max-width: 780px; width: 100%; margin: 0 auto; padding: 24px 28px 32px; }
+.cc-crumb { font-size: 12.5px; color: #6e5b48; margin-bottom: 8px; }
+.cc-main h1 { font: 700 30px/1.15 Georgia, serif; margin-bottom: 8px; }
+.cc-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: #5c4a39; margin-bottom: 16px; }
+.cc-meta .stars { color: #b04a22; }
+.cc-hero { display: grid; place-items: center; height: 200px; margin-bottom: 20px; border-radius: 6px; background: #f3e3c8; }
+.cc-hero svg { height: 170px; }
+.cc-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 28px; margin-bottom: 28px; }
+.cc h2 { font: 700 19px/1.3 Georgia, serif; margin-bottom: 10px; }
+.cc-ing { list-style: none; }
+.cc-ing li { padding: 6px 0; border-bottom: 1px dashed #e6d6c2; }
+.cc-method { padding-left: 18px; line-height: 1.6; }
+.cc-method li { margin-bottom: 8px; padding-left: 4px; }
+
+/* Comments */
+.cc-comments { padding-top: 22px; border-top: 2px solid #2b2118; }
+.cc-clist { list-style: none; margin-bottom: 22px; }
+.comment { padding: 14px 0; border-bottom: 1px solid #efe4d6; }
+.comment .who { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px; }
+.comment .av { width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: #e9d3b6; color: #6b3e1f; font-weight: 700; font-size: 12.5px; }
+.comment time { color: #6e5b48; }
+.comment .body { line-height: 1.55; overflow-wrap: anywhere; }
+.cc-form { padding: 16px; background: #fff; border: 1px solid #efe4d6; border-radius: 6px; }
+.cc-form h3 { font-size: 15px; margin-bottom: 10px; }
+.cc-form label { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 600; }
+.cc-form input, .cc-form textarea { width: 100%; padding: 8px 10px; border: 1px solid #cdb9a1; border-radius: 4px; background: #fff; font: inherit; color: #2b2118; outline: none; }
+.cc-form input { max-width: 260px; margin-bottom: 12px; }
+.cc-form textarea { height: 76px; resize: vertical; }
+.cc-form input:focus, .cc-form textarea:focus { border-color: #b04a22; box-shadow: 0 0 0 3px rgba(176, 74, 34, .15); }
+.cc-form .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 12.5px; color: #6e5b48; }
+.cc-btn { padding: 9px 18px; border: 0; border-radius: 4px; background: #b04a22; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.cc-btn:hover { background: #963d1b; }
+.cc-foot { padding: 16px 28px; border-top: 1px solid #efe4d6; font-size: 12.5px; color: #5c4a39; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.br-btn.click { cursor: pointer; }
+.br-btn.click:hover { background: #e8eaed; }
+</style>
+</head>
+<body>
+<div class="lab-layout">
+  <div class="lab-col">
+    <div class="browser">
+      <div class="br-tabs">
+        <div class="br-tab active"><span class="br-favicon" style="background:#b04a22;font-family:Georgia,serif">C</span><span class="br-tab-title">Lemon tart with a crisp shortcrust | Crumb &amp; Co.</span><span class="br-tab-x">&times;</span></div>
+        <div class="br-newtab">+</div>
+      </div>
+      <div class="br-toolbar">
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8H3m4-4L3 8l4 4"/></svg></span>
+        <span class="br-btn dim"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <span class="br-btn click" id="reloadBtn" title="Reload this page" onclick="reloadPage()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v3h-3"/></svg></span>
+        <div class="br-omnibox">
+          <span class="br-sec warn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.5v3.2M8 11.4v.1"/></svg>Not secure</span>
+          <span class="br-sep"></span>
+          <span class="target-url">recipes.crumbandco.local/recipes/lemon-tart</span>
+        </div>
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.5" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="12.5" r="1.3"/></svg></span>
+      </div>
+      <div class="br-viewport">
+        <div class="target-body" id="page">
+          <div class="cc">
+            <header class="cc-head">
+              <a href="#" class="cc-logo">Crumb &amp; Co.</a>
+              <nav class="cc-nav"><a href="#">Recipes</a><a href="#">Baking</a><a href="#">Quick dinners</a><a href="#">Seasonal</a><a href="#">Techniques</a></nav>
+              <span class="cc-acct">Signed in as <b>you</b></span>
+            </header>
+            <main class="cc-main">
+              <div class="cc-crumb">Recipes &rsaquo; Baking &rsaquo; Tarts</div>
+              <h1>Lemon tart with a crisp shortcrust</h1>
+              <div class="cc-meta"><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span>4.8 from 312 ratings</span><span>Prep 30 min</span><span>Bake 35 min</span><span>Serves 8</span></div>
+              <div class="cc-hero"><svg viewBox="0 0 200 170" aria-hidden="true"><ellipse cx="100" cy="98" rx="92" ry="58" fill="#c98b4a"/><ellipse cx="100" cy="90" rx="80" ry="48" fill="#f4cf4f"/><ellipse cx="78" cy="78" rx="20" ry="8" fill="#fbe38a" opacity=".8"/><path d="M128 62c10-8 22-6 26 2-8 6-18 6-26-2z" fill="#6b8e3a"/></svg></div>
+              <div class="cc-cols">
+                <div>
+                  <h2>Ingredients</h2>
+                  <ul class="cc-ing"><li>250 g plain flour</li><li>125 g cold butter, cubed</li><li>1 egg yolk</li><li>4 unwaxed lemons</li><li>5 large eggs</li><li>200 g caster sugar</li><li>200 ml double cream</li></ul>
+                </div>
+                <div>
+                  <h2>Method</h2>
+                  <ol class="cc-method"><li>Rub the butter into the flour, add the yolk and a splash of cold water, and bring it together. Chill for 30 minutes.</li><li>Line a 23 cm tin, prick the base and blind-bake at 190&deg;C for 15 minutes.</li><li>Whisk the eggs, sugar, zest and juice, then stir in the cream.</li><li>Pour into the case and bake at 150&deg;C for 30&ndash;35 minutes until just set with a slight wobble.</li></ol>
+                </div>
+              </div>
+              <section class="cc-comments">
+                <h2 id="commentsHead">Comments</h2>
+                <ol class="cc-clist" id="commentList"></ol>
+                <div class="cc-form">
+                  <h3>Leave a comment</h3>
+                  <label for="cName">Name</label>
+                  <input id="cName" type="text" value="you" autocomplete="off" oninput="onDraftInput()">
+                  <label for="cBody">Comment</label>
+                  <textarea id="cBody" oninput="onDraftInput()" placeholder="How did it turn out?"></textarea>
+                  <div class="row"><span>Basic formatting allowed. Please keep it friendly.</span><button class="cc-btn" id="postBtn" onclick="postComment()">Post comment</button></div>
+                </div>
+              </section>
+            </main>
+            <footer class="cc-foot"><span>&copy; 2026 Crumb &amp; Co.</span><span>About us</span><span>Newsletter</span><span>Privacy</span><span>Contact</span></footer>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="devtools" id="devtools">
+      <button class="dt-head" onclick="DevTools.toggle()"><span class="dt-tab">Elements</span><span class="dt-tab">Console</span><span class="dt-tab">Sources</span><span class="dt-tab on">Network</span><span class="dt-path" id="dtPath"></span><span class="dt-chev" id="dtChev"></span></button>
+      <div class="dt-body" id="dtBody"></div>
+    </div>
+  </div>
+
+  <aside class="tutorial-panel">
+    <div class="tut-header">
+      <div class="tut-kicker">XSS Lab 2 of 3</div>
+      <h2>Stored XSS in a comment section</h2>
+      <p>Comments are saved on the server and shown to everyone who opens the recipe. The site strips script tags, but that is not the same as encoding.</p>
+    </div>
+    <div class="tut-progress">
+      <div class="progress-label"><span id="progressLabel">Step 0 / 4</span><span id="progressPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="tut-steps" id="stepsContainer"></div>
+    <details class="tut-hint" id="hintBox"><summary>Hint</summary><span id="hintText"></span></details>
+    <div class="tut-success" id="successBanner">
+      <h3>Lab solved</h3>
+      <p>Your comment is stored in the database and its <code>onerror</code> handler runs for every visitor, every time the page loads. Removing <code>&lt;script&gt;</code> tags does not help: HTML has dozens of ways to run script. Encode comments on output, or use a real HTML sanitiser if formatting is needed.</p>
+    </div>
+    <div class="tut-footer"><button class="btn-reset" onclick="resetLab()">Restart lab</button></div>
+  </aside>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="lab-xss.js"></script>
+<script>
+'use strict';
+var esc=XssLab.esc;
+XssLab.env.host='recipes.crumbandco.local';
+XssLab.env.cookie='crumb_session=b81e4c07d2a9f356; theme=light';
+XssLab.env.url='http://recipes.crumbandco.local/recipes/lemon-tart';
+
+var SEED=[
+  {name:'Marta K.',when:'3 days ago',body:'Made this for my mum\'s birthday. The filling set perfectly at 33 minutes in my oven.'},
+  {name:'Dev',when:'1 week ago',body:'Used 3 lemons and a lime, still <b>very</b> zingy. Would cut the sugar a little next time.'}
+];
+var comments=SEED.slice();
+var lastBody='';
+
+/* The site's only defence: remove script tags, once, before saving. */
+function filter(body){return body.replace(/<\/?script[^>]*>/gi,'');}
+
+function commentHtml(c){
+  return ['    <li class="comment">',
+    '      <div class="who"><b>'+esc(c.name)+'</b> <time>'+c.when+'</time></div>',
+    '      <p>'+c.body+'</p>',
+    '    </li>'].join('\n');
+}
+function responseHtml(list){
+  return ['<!DOCTYPE html>','<html lang="en">','<head>','  <title>Lemon tart with a crisp shortcrust | Crumb &amp; Co.</title>','</head>','<body>',
+    '  <!-- recipe, ingredients and method omitted -->',
+    '  <section id="comments">',
+    '    <h2>Comments ('+list.length+')</h2>',
+    '    <ol>']
+    .concat(list.map(commentHtml))
+    .concat(['    </ol>',
+    '    <form method="post" action="/recipes/lemon-tart/comments">',
+    '      <input name="name"> <textarea name="body"></textarea>',
+    '      <button>Post comment</button>',
+    '    </form>',
+    '  </section>','</body>','</html>']).join('\n');
+}
+
+function showResponse(preview){
+  var list=comments, needle=lastBody;
+  if(preview){
+    var d=draft();
+    if(d.body){list=comments.concat([{name:d.name,when:'just now',body:filter(d.body)}]);needle=filter(d.body);}
+  }
+  DevTools.show({tab:'Network',path:(preview?'POST comments':'lemon-tart')+'  ›  Response',src:responseHtml(list),needles:[[needle,'']],preview:preview&&!!draft().body});
+}
+
+function draft(){return {name:document.getElementById('cName').value.trim()||'Guest',body:document.getElementById('cBody').value.trim()};}
+
+var reloading=false;
+function renderComments(){
+  var ol=document.getElementById('commentList');
+  ol.innerHTML='';
+  document.getElementById('commentsHead').textContent='Comments ('+comments.length+')';
+  comments.forEach(function(c){
+    var li=document.createElement('li');
+    li.className='comment';
+    li.innerHTML='<div class="who"><span class="av">'+esc(c.name.charAt(0).toUpperCase())+'</span><b>'+esc(c.name)+'</b><time>'+esc(c.when)+'</time></div><div class="body"></div>';
+    ol.appendChild(li);
+    XssLab.inject(li.querySelector('.body'),c.body,'server');
+  });
+}
+
+function postComment(){
+  var d=draft();
+  if(!d.body){toast('Write a comment first.','error');return;}
+  var saved=filter(d.body);
+  if(/<script/i.test(d.body)&&saved!==d.body)F.stripped=true;
+  else if(saved.indexOf('<')===-1)F.posted=true;
+  comments.push({name:d.name,when:'just now',body:saved});
+  lastBody=saved;
+  document.getElementById('cBody').value='';
+  renderComments();
+  showResponse(false);
+  toast('Comment posted.','success');
+  setTimeout(checkStep,100);
+}
+
+function reloadPage(){
+  var page=document.getElementById('page');
+  page.style.visibility='hidden';
+  setTimeout(function(){
+    reloading=true;
+    renderComments();
+    page.style.visibility='';
+    page.scrollTop=page.scrollHeight;
+    setTimeout(function(){reloading=false;},1500);
+  },250);
+}
+
+var STEPS=[
+  {title:'Post a normal comment',
+   desc:'See how a comment is stored and shown. The Network panel shows the page\'s HTML with your comment in it.',
+   code:'Turned out great, thanks!',
+   action:'Type a comment and click Post comment.',
+   why:'Your name is HTML-encoded on the way out, but the comment body is pasted in as-is. The site does that on purpose so people can use tags like <code>&lt;b&gt;</code>.',
+   hint:'The comment box is at the bottom of the page, under the existing comments.',
+   check:function(){return F.posted;}},
+  {title:'Try a script tag',
+   desc:'Post a comment containing a script. Watch what the server stores.',
+   code:'<script>alert(1)<\/script>',
+   action:'Post the payload, then look at the stored comment in the Network panel.',
+   why:'The filter deleted the <code>&lt;script&gt;</code> and <code>&lt;/script&gt;</code> tags, leaving only <code>alert(1)</code> as text. That is a blocklist: it only stops the exact thing the developer thought of.',
+   hint:'Type <script>alert(1)<\/script> into the comment box and post it.',
+   check:function(){return F.stripped;}},
+  {title:'Get past the filter',
+   desc:'Use a tag that is not a script but can still run JavaScript. An image with a broken source fires its onerror handler.',
+   code:'<img src=x onerror=alert(document.cookie)>',
+   action:'Post the payload.',
+   why:'<code>src=x</code> fails to load, so the browser runs the <code>onerror</code> attribute. No script tag was needed, so the filter let it through untouched.',
+   hint:'Post <img src=x onerror=alert(document.cookie)> exactly as shown.',
+   check:function(){return F.fired;}},
+  {title:'Reload the page',
+   desc:'Stored XSS does not need a special link. The payload lives in the database, so it runs for whoever opens the recipe next.',
+   action:'Click the reload button in the browser toolbar.',
+   why:'Every visitor, including site admins with more powerful sessions, now runs your code. That is why stored XSS is usually rated more severe than reflected.',
+   hint:'The reload arrow is left of the address bar.',
+   check:function(){return F.reloaded;}}
+];
+
+var F={posted:false,stripped:false,fired:false,reloaded:false};
+var currentStep=0;
+
+XssLab.onRun(function(code,calls){
+  if(!calls.length)return;
+  F.fired=true;
+  if(reloading)F.reloaded=true;
+  setTimeout(checkStep,100);
+});
+
+function renderSteps(){
+  var c=document.getElementById('stepsContainer');
+  c.innerHTML='';
+  STEPS.forEach(function(s,idx){
+    var div=document.createElement('div');
+    div.className='tut-step '+(idx===currentStep?'active':idx<currentStep?'done':'locked');
+    div.innerHTML='<div class="step-num">'+(idx<currentStep?'✓':(idx+1))+'</div>'
+      +'<div class="step-title">'+s.title+'</div>'
+      +'<div class="step-desc">'+s.desc+'</div>'
+      +(s.code?'<div class="step-code">'+esc(s.code)+'</div>':'')
+      +'<div class="step-action">'+s.action+'</div>'
+      +'<div class="step-why">'+s.why+'</div>';
+    c.appendChild(div);
+    if(idx===currentStep)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},100,div);
+  });
+  var pct=Math.round((currentStep/STEPS.length)*100);
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent='Step '+currentStep+' / '+STEPS.length;
+  document.getElementById('progressPct').textContent=pct+'%';
+  var hintBox=document.getElementById('hintBox');
+  hintBox.open=false;
+  if(currentStep<STEPS.length){document.getElementById('hintText').textContent=STEPS[currentStep].hint;hintBox.classList.add('show');}
+  else hintBox.classList.remove('show');
+  document.querySelectorAll('.tut-pulse').forEach(function(el){el.classList.remove('tut-pulse');});
+  var t=currentStep===3?'reloadBtn':currentStep<3?'cBody':null;
+  if(t)document.getElementById(t).classList.add('tut-pulse');
+}
+
+function checkStep(){
+  if(currentStep>=STEPS.length||!STEPS[currentStep].check())return;
+  currentStep++;
+  renderSteps();
+  if(currentStep>=STEPS.length){
+    document.getElementById('successBanner').classList.add('show');
+    toast('Lab solved.','success');
+  }
+}
+
+function onDraftInput(){showResponse(true);}
+
+function resetLab(){
+  currentStep=0;
+  Object.keys(F).forEach(function(k){F[k]=false;});
+  comments=SEED.slice();
+  lastBody='';
+  document.getElementById('cBody').value='';
+  document.getElementById('cName').value='you';
+  document.getElementById('successBanner').classList.remove('show');
+  renderComments();
+  showResponse(false);
+  renderSteps();
+  toast('Lab restarted.','info');
+}
+
+function toast(msg,type){
+  var el=document.createElement('div');
+  el.className='toast '+(type||'info');
+  el.textContent=msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(function(){el.remove();},3500);
+}
+
+renderComments();
+showResponse(false);
+setInterval(checkStep,700);
+renderSteps();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const G = require('../lab-misconfig-guides.js');
-const S = require('../lab-misconfig.js');
+const G = require('../src/labs/misconfig/lab-misconfig-guides.js');
+const S = require('../src/labs/misconfig/lab-misconfig.js');
 
 const NAMES = {
   headers: 'Leaky Headers Lab',

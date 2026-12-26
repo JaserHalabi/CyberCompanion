@@ -1,8 +1,0 @@
-{
-  "name": "cybercompanion",
-  "version": "1.0.4",
-  "description": "CyberCompanion — An interactive, offline educational guide for Web Application Penetration Testing",
-  "main": "main.js",
-  "author": "CyberAcademy",
-  "license": "MIT"
-}

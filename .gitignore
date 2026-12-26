@@ -1,9 +1,11 @@
+# Dependencies and build output
 node_modules/
 dist/
-build/
-temp_asar/
-restored_from_exe/
 *.log
-*-preview.png
+
+# Local-only leftovers (old recovered builds, promo video work)
+archive/
+
+# OS files
 .DS_Store
 Thumbs.db

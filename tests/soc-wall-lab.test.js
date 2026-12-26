@@ -4,13 +4,13 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const FILE = path.join(__dirname, '..', 'soc-wall-lab.html');
+const FILE = path.join(__dirname, '..', 'src', 'labs', 'soc-wall', 'soc-wall-lab.html');
 const read = () => fs.readFileSync(FILE, 'utf8');
 const inlineScripts = (html) => [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
 
 test('soc-wall-lab.html links the shell and loads the engine', () => {
   const html = read();
-  assert.match(html, /<link[^>]+href="lab-shell\.css"/);
+  assert.match(html, /<link[^>]+href="\.\.\/shared\/lab-shell\.css"/);
   assert.match(html, /<script[^>]+src="soc-wall\.js"/);
   assert.match(html, /<title>SOC Wall Challenge — CyberCompanion<\/title>/);
 });

@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const CCHome = require('../home.js');
+const CCHome = require('../src/app/home.js');
 
 const MODS = [
   { id: 'burp-proxy', num: '01', short: 'burp', title: 'Burp Suite Proxy Interception', subtitle: 'Proxy basics.' },

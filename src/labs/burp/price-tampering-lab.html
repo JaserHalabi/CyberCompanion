@@ -1,0 +1,376 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Price Tampering Lab — CyberCompanion</title>
+  <link rel="stylesheet" href="../shared/lab-shell.css">
+  <style>
+    /* ─── Keyline (keyline.test) ─── */
+    .kl { min-height: 100%; background: #fafaf8; color: #18181b; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; font-size: 14px; }
+    .kl-head { display: flex; align-items: center; gap: 20px; height: 56px; padding: 0 28px; background: #fff; border-bottom: 1px solid #e4e4e0; }
+    .kl-logo { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; letter-spacing: -.2px; }
+    .kl-logo i { width: 18px; height: 18px; border: 3px solid #18181b; border-radius: 50%; position: relative; }
+    .kl-logo i::after { content: ''; position: absolute; left: 12px; top: 4px; width: 10px; height: 3px; background: #18181b; }
+    .kl-nav { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 18px; height: 20px; font-size: 13px; line-height: 20px; color: #52525b; white-space: nowrap; overflow: hidden; }
+    .kl-right { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 13px; white-space: nowrap; }
+    .cg-wallet { color: #52525b; }
+    .cg-wallet-balance { color: #18181b; font-weight: 600; }
+    .kl-wrap { max-width: 860px; margin: 0 auto; padding: 18px 28px 40px; }
+    .kl-crumb { font-size: 12px; color: #5f5f68; margin-bottom: 18px; }
+    .kl-product { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+    .kl-gallery .main { aspect-ratio: 1; background: #efefeb; border-radius: 4px; display: grid; place-items: center; }
+    .kl-gallery .main svg { width: 58%; }
+    .kl-thumbs { display: flex; gap: 8px; margin-top: 8px; }
+    .kl-thumbs span { width: 52px; height: 52px; background: #efefeb; border-radius: 3px; border: 1px solid transparent; }
+    .kl-thumbs span.on { border-color: #18181b; }
+    .kl-info h1 { font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -.2px; }
+    .kl-sub { margin-top: 4px; color: #52525b; font-size: 13px; }
+    .kl-rating { margin-top: 10px; font-size: 13px; color: #52525b; }
+    .kl-rating b { color: #18181b; }
+    .kl-price { margin: 18px 0 4px; font-size: 26px; font-weight: 600; }
+    .kl-tax { font-size: 12px; color: #5f5f68; }
+    .kl-stock { margin: 16px 0; font-size: 13px; color: #166534; }
+    .kl-qty { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 13px; }
+    .kl-qty span { display: inline-flex; align-items: center; justify-content: space-between; width: 92px; height: 36px; padding: 0 12px; border: 1px solid #d4d4d0; border-radius: 4px; background: #fff; }
+    .cg-btn-buy { position: relative; width: 100%; height: 44px; border: 0; border-radius: 4px; background: #18181b; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .cg-btn-buy:hover { background: #27272a; }
+    .kl-info:has(.cg-message.pending) .cg-btn-buy { color: transparent; cursor: progress; }
+    .kl-info:has(.cg-message.pending) .cg-btn-buy::after { content: 'Processing\2026'; position: absolute; inset: 0; display: grid; place-items: center; color: #d4d4d8; }
+    .kl-pay { margin-top: 8px; font-size: 12px; color: #5f5f68; text-align: center; }
+    .cg-message { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 4px; font-size: 13px; }
+    .cg-message.error { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .kl-specs { margin-top: 26px; border-top: 1px solid #e4e4e0; }
+    .kl-specs div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #e4e4e0; font-size: 13px; }
+    .kl-specs dt { color: #5f5f68; }
+    .cg-success-page { display: none; max-width: 520px; margin: 0 auto; padding: 36px 28px; }
+    .kl-done-mark { width: 36px; height: 36px; border-radius: 50%; background: #dcfce7; display: grid; place-items: center; margin-bottom: 14px; }
+    .kl-done-mark svg { width: 18px; height: 18px; }
+    .cg-success-page h1 { font-size: 22px; font-weight: 600; }
+    .cg-success-page .lead { margin: 6px 0 22px; color: #52525b; line-height: 1.5; }
+    .kl-summary { background: #fff; border: 1px solid #e4e4e0; border-radius: 4px; }
+    .kl-summary div { display: flex; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid #f0f0ec; font-size: 13px; }
+    .kl-summary div:last-child { border-bottom: 0; font-weight: 600; }
+    .kl-summary span:first-child { color: #52525b; }
+    .kl-foot { padding: 18px 28px; border-top: 1px solid #e4e4e0; font-size: 12px; color: #5f5f68; }
+  </style>
+</head>
+<body>
+<div class="lab-layout">
+
+  <!-- Target: Keyline store in Burp's browser -->
+  <div class="browser">
+    <div class="br-tabs">
+      <div class="br-tab active"><span class="br-favicon" style="background:#18181b">K</span><span class="br-spinner"></span><span class="br-tab-title">Keyline Vault HSM &ndash; Keyline</span><span class="br-tab-x">&times;</span></div>
+      <div class="br-newtab">+</div>
+    </div>
+    <div class="br-toolbar">
+      <span class="br-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8H3m4-4L3 8l4 4"/></svg></span>
+      <span class="br-btn dim"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+      <span class="br-btn"><svg class="br-reload" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v3h-3"/></svg><svg class="br-stop" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+      <div class="br-omnibox">
+        <span class="br-sec"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span>
+        <span class="target-url" id="targetUrl">keyline.test/products/vault-hsm</span>
+      </div>
+      <span class="br-btn"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.5" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="12.5" r="1.3"/></svg></span>
+    </div>
+    <div class="br-viewport">
+      <div class="target-body">
+        <div class="kl">
+          <header class="kl-head">
+            <div class="kl-logo"><i></i>Keyline</div>
+            <nav class="kl-nav"><span>Security keys</span><span>HSMs</span><span>Accessories</span><span>Business</span></nav>
+            <div class="kl-right">
+              <span class="cg-wallet">Store credit: <span class="cg-wallet-balance" id="walletBalance">$10.00</span></span>
+              <span>Account</span>
+              <span>Cart</span>
+            </div>
+          </header>
+
+          <div class="kl-wrap" id="page-shop">
+            <div class="kl-crumb">Home / HSMs / Keyline Vault HSM</div>
+            <div class="kl-product">
+              <div class="kl-gallery">
+                <div class="main"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="18" y="34" width="64" height="32" rx="6" fill="#27272a"/><rect x="82" y="42" width="12" height="16" rx="2" fill="#a1a1aa"/><circle cx="36" cy="50" r="7" fill="#3f3f46"/><circle cx="36" cy="50" r="3" fill="#86efac"/><rect x="52" y="46" width="22" height="3" rx="1.5" fill="#52525b"/><rect x="52" y="52" width="14" height="3" rx="1.5" fill="#52525b"/></svg></div>
+                <div class="kl-thumbs"><span class="on"></span><span></span><span></span></div>
+              </div>
+              <div class="kl-info">
+                <h1>Keyline Vault HSM</h1>
+                <div class="kl-sub">USB-C hardware security module &middot; FIDO2, PIV, OpenPGP</div>
+                <div class="kl-rating">&#9733;&#9733;&#9733;&#9733;&#9734; <b>4.6</b> &middot; 312 reviews</div>
+                <div class="kl-price">$500.00</div>
+                <div class="kl-tax">Tax calculated at checkout</div>
+                <div class="kl-stock">In stock &middot; ships in 1&ndash;2 business days</div>
+                <div class="kl-qty">Quantity <span>1 <small>&#9662;</small></span></div>
+                <button class="cg-btn-buy" id="btnBuyNow" onclick="handleBuy()">Buy now</button>
+                <div class="kl-pay">Paid from your store credit balance</div>
+                <div class="cg-message" id="buyMsg"></div>
+                <dl class="kl-specs">
+                  <div><dt>Interface</dt><dd>USB-C 3.2, NFC</dd></div>
+                  <div><dt>Key storage</dt><dd>Up to 255 slots</dd></div>
+                  <div><dt>Certifications</dt><dd>FIPS 140-3 Level 3</dd></div>
+                  <div><dt>Warranty</dt><dd>3 years</dd></div>
+                </dl>
+              </div>
+            </div>
+          </div>
+
+          <div class="cg-success-page" id="page-success">
+            <div class="kl-done-mark"><svg viewBox="0 0 16 16" fill="none" stroke="#166534" stroke-width="2"><path d="M3 8.5l3 3 7-7"/></svg></div>
+            <h1>Thanks, your order is confirmed</h1>
+            <p class="lead">Order KL-20481. We&rsquo;ll email you when it ships.</p>
+            <div class="kl-summary">
+              <div><span>Keyline Vault HSM &times; 1</span><span>$500.00</span></div>
+              <div><span>Shipping</span><span>Free</span></div>
+              <div><span>Charged to store credit</span><span id="orderTotal">$0.00</span></div>
+            </div>
+          </div>
+          <footer class="kl-foot">&copy; 2026 Keyline &middot; Shipping &middot; Returns &middot; Terms</footer>
+        </div>
+      </div>
+      <div class="proxy-badge" id="proxyBadge">Waiting for keyline.test&hellip;</div>
+    </div>
+  </div>
+
+  <!-- Burp Suite -->
+  <div class="burp">
+    <div class="bp-menubar"><span>Burp</span><span>Project</span><span>Intruder</span><span>Repeater</span><span>View</span><span>Help</span><span class="bp-title">Burp Suite Community Edition - Temporary Project</span></div>
+    <div class="bp-tabs"><span class="burp-tab">Dashboard</span><span class="burp-tab">Target</span><span class="burp-tab active">Proxy</span><span class="burp-tab">Intruder</span><span class="burp-tab">Repeater</span><span class="burp-tab">Sequencer</span><span class="burp-tab">Decoder</span><span class="burp-tab">Comparer</span><span class="burp-tab">Logger</span><span class="burp-tab">Organizer</span><span class="burp-tab">Extensions</span><span class="burp-tab">Learn</span></div>
+    <div class="bp-subtabs"><span class="active">Intercept</span><span>HTTP history</span><span>WebSockets history</span><span>Match and replace</span><span>Proxy settings</span></div>
+    <div class="burp-intercept-bar">
+      <button class="burp-action-btn btn-intercept-on" id="btnIntercept" onclick="toggleIntercept()">Intercept on</button>
+      <button class="burp-action-btn" id="btnForward" onclick="forwardRequest()" disabled>Forward</button>
+      <button class="burp-action-btn" id="btnDrop" onclick="dropRequest()" disabled>Drop</button>
+      <span class="bp-spacer"></span>
+      <button class="burp-action-btn btn-icon" id="btnAction" onclick="showActionMenu()" title="Action" disabled>&#8943;</button>
+      <button class="burp-action-btn" tabindex="-1">Open browser</button>
+    </div>
+    <div class="bp-reqinfo">Request to https://keyline.test:443 [10.0.4.22]</div>
+    <div class="bp-pane req">
+      <div class="bp-pane-head"><b>Request</b><span class="seg">Pretty</span><span class="seg on">Raw</span><span class="seg">Hex</span></div>
+      <div class="msg-editor"><div class="gutter"></div><div class="code-wrap"><pre class="code-hl" aria-hidden="true"></pre><textarea class="burp-editor" id="burpEditor" spellcheck="false" wrap="off" placeholder="Intercept is on.&#10;Requests from the browser are held here until you forward or drop them."></textarea></div></div>
+    </div>
+    <div class="bp-pane res">
+      <div class="bp-pane-head"><b>Response</b><span class="seg">Pretty</span><span class="seg on">Raw</span><span class="seg">Hex</span></div>
+      <div class="response-body" id="responseBody" data-empty="No response yet."></div>
+    </div>
+    <div class="burp-status"><span class="status-dot green" id="statusDot"></span><span id="statusText">Proxy listener on 127.0.0.1:8080 &middot; Intercept on</span><span class="mem">Memory: 191.2MB</span></div>
+  </div>
+
+  <!-- Lab guide -->
+  <aside class="tutorial-panel">
+    <div class="tut-header">
+      <div class="tut-kicker">Price Tampering Lab</div>
+      <h2>Buy a $500 item with $10 of credit</h2>
+      <p>The checkout sends the price from the browser. Find out whether the server trusts it.</p>
+    </div>
+    <div class="tut-progress">
+      <div class="progress-label"><span id="progressLabel">Step 0 / 5</span><span id="progressPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="tut-steps" id="stepsContainer"></div>
+    <details class="tut-hint" id="hintBox"><summary>Hint</summary><span id="hintText"></span></details>
+    <div class="tut-success" id="successBanner">
+      <h3>Lab solved</h3>
+      <p>The server charged whatever <code>"price"</code> the request carried. This is a business logic flaw: the server should look up the price from its own catalogue by product ID and ignore any price the client sends.</p>
+    </div>
+    <div class="tut-footer"><button class="btn-reset" onclick="resetLab()">Restart lab</button></div>
+  </aside>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="lab-burp.js"></script>
+<script>
+'use strict';
+var interceptOn=true,pendingReq=null,currentStep=0,isSuccess=false;
+var STEPS=[
+  {title:'Turn intercept on',desc:'The Intercept toggle in Burp must read <code>Intercept on</code>, so the checkout request is held before it reaches the server.',action:'Check that the toggle in the Burp toolbar reads "Intercept on".',hint:'The toggle is the first button in the Proxy › Intercept toolbar.',check:function(){return interceptOn;}},
+  {title:'Try to buy the HSM',desc:'The Vault HSM costs $500. Your store credit is $10, shown in the site header.',action:'Click "Buy now" on the product page.',hint:'The Buy now button is under the price and quantity.',check:function(){return pendingReq!==null;}},
+  {title:'Read the request',desc:'Burp is holding a <code>POST /api/checkout</code> request. Its JSON body carries the product, the quantity and the price.',action:'Find the JSON body on the last line of the Request editor.',hint:'The body is everything after the blank line under the headers.',check:function(){return pendingReq!==null && document.getElementById('burpEditor').value.indexOf('"price":') !== -1;}},
+  {title:'Change the price',desc:'If the server trusts this field, you choose what you pay. Set the price to something you can afford.',action:'Change "price":500 to "price":1.',hint:'Select 500 in the body and type 1.',check:function(){var v=document.getElementById('burpEditor').value;return v.indexOf('"price": 1')!==-1||v.indexOf('"price":1')!==-1;}},
+  {title:'Forward the request',desc:'Send the modified checkout on, then compare the response with what the page shows.',action:'Click Forward in the Burp toolbar.',hint:'Forward is next to the Intercept toggle.',check:function(){return isSuccess;}}
+];
+var stepsContainer=document.getElementById('stepsContainer');
+var progressFill=document.getElementById('progressFill');
+var progressLabel=document.getElementById('progressLabel');
+var progressPct=document.getElementById('progressPct');
+var hintBox=document.getElementById('hintBox');
+var hintText=document.getElementById('hintText');
+var successBanner=document.getElementById('successBanner');
+var burpEditor=document.getElementById('burpEditor');
+var statusDot=document.getElementById('statusDot');
+var statusText=document.getElementById('statusText');
+var proxyBadge=document.getElementById('proxyBadge');
+var btnForward=document.getElementById('btnForward');
+var btnDrop=document.getElementById('btnDrop');
+var btnAction=document.getElementById('btnAction');
+var btnIntercept=document.getElementById('btnIntercept');
+var responseBody=document.getElementById('responseBody');
+var STATUS_ON='Proxy listener on 127.0.0.1:8080 · Intercept on';
+var STATUS_OFF='Proxy listener on 127.0.0.1:8080 · Intercept off';
+var STATUS_HELD='Holding 1 request · Forward or Drop it';
+function renderSteps(){
+  stepsContainer.innerHTML='';
+  STEPS.forEach(function(step,idx){
+    var div=document.createElement('div');
+    var cls='tut-step';
+    if(idx===currentStep)cls+=' active';
+    else if(idx<currentStep)cls+=' done';
+    else cls+=' locked';
+    div.className=cls;
+    div.innerHTML='<div class="step-num">'+(idx<currentStep?'✓':(idx+1))+'</div>'
+      +'<div class="step-title">'+step.title+'</div>'
+      +'<div class="step-desc">'+step.desc+'</div>'
+      +'<div class="step-action">'+step.action+'</div>';
+    stepsContainer.appendChild(div);
+    if(idx===currentStep){setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'})},100,div);}
+  });
+  var pct=Math.round((currentStep/STEPS.length)*100);
+  progressFill.style.width=pct+'%';
+  progressLabel.textContent='Step '+currentStep+' / '+STEPS.length;
+  progressPct.textContent=pct+'%';
+  hintBox.open=false;
+  if(currentStep<STEPS.length){hintText.textContent=STEPS[currentStep].hint;hintBox.classList.add('show');}
+  else{hintBox.classList.remove('show');}
+  highlightTarget();
+}
+function checkStep(){
+  if(currentStep>=STEPS.length)return;
+  if(STEPS[currentStep].check()){
+    currentStep++;
+    renderSteps();
+    if(currentStep>=STEPS.length){
+      successBanner.classList.add('show');
+      hintBox.classList.remove('show');
+    }
+  }
+}
+function highlightTarget(){
+  document.querySelectorAll('.tut-pulse').forEach(function(el){el.classList.remove('tut-pulse');});
+  if(currentStep>=STEPS.length)return;
+  var targets={0:'#btnIntercept',1:'#btnBuyNow',2:'#burpEditor',3:'#burpEditor',4:'#btnForward'};
+  var sel=targets[currentStep];
+  if(sel){var el=document.querySelector(sel);if(el){el.classList.add('tut-pulse');}}
+}
+function toggleIntercept(){
+  interceptOn=!interceptOn;
+  btnIntercept.textContent=interceptOn?'Intercept on':'Intercept off';
+  btnIntercept.className=interceptOn?'burp-action-btn btn-intercept-on':'burp-action-btn btn-intercept-off';
+  statusDot.className='status-dot '+(interceptOn?'green':'red');
+  statusText.textContent=interceptOn?STATUS_ON:STATUS_OFF;
+  if(!interceptOn&&pendingReq){processPendingRequest(pendingReq,false);pendingReq=null;proxyBadge.className='proxy-badge';btnForward.disabled=true;btnDrop.disabled=true;btnAction.disabled=true;}
+  checkStep();
+}
+function handleBuy(){
+  var msg=document.getElementById('buyMsg');
+  if(interceptOn){
+    var rawBody='{"productId":"vault-hsm","sku":"KL-VH-01","quantity":1,"price":500,"currency":"USD","paymentMethod":"store_credit"}';
+    var raw='POST /api/checkout HTTP/1.1\n'
+      +'Host: keyline.test\n'
+      +'Cookie: kl_sid=s%3A7Qm2vX9cJ4pR1aT8; kl_cart=1\n'
+      +'Content-Length: '+rawBody.length+'\n'
+      +'Sec-Ch-Ua: "Chromium";v="131", "Not_A Brand";v="24"\n'
+      +'Content-Type: application/json\n'
+      +'Accept-Language: en-US,en;q=0.9\n'
+      +'User-Agent: '+BurpUI.UA+'\n'
+      +'Accept: application/json\n'
+      +'Origin: https://keyline.test\n'
+      +'Referer: https://keyline.test/products/vault-hsm\n'
+      +'Accept-Encoding: gzip, deflate, br\n'
+      +'Priority: u=1, i\n'
+      +'\n'
+      +rawBody;
+    burpEditor.value=raw;
+    pendingReq={item:'vault-hsm',price:500};
+    proxyBadge.className='proxy-badge intercepting';
+    btnForward.disabled=false;btnDrop.disabled=false;btnAction.disabled=false;
+    statusDot.className='status-dot amber';
+    statusText.textContent=STATUS_HELD;
+    msg.className='cg-message pending';
+    msg.textContent='';
+    setTimeout(checkStep,50);
+  } else {
+    processPendingRequest({item:'vault-hsm',price:500},false);
+  }
+}
+function processPendingRequest(req,modified){
+  var msg=document.getElementById('buyMsg');
+  var tamperedPrice=500;
+  if(modified){
+    var v=burpEditor.value;
+    var match=v.match(/"price"\s*:\s*(-?\d+(?:\.\d+)?)/);
+    if(match){var n=parseFloat(match[1]);if(!isNaN(n))tamperedPrice=n;}
+  }
+
+  if(tamperedPrice<=10){
+    isSuccess=true;
+    document.getElementById('page-shop').style.display='none';
+    document.getElementById('page-success').style.display='block';
+    document.getElementById('walletBalance').textContent='$' + (10 - tamperedPrice).toFixed(2);
+    document.getElementById('orderTotal').textContent='$' + tamperedPrice.toFixed(2);
+    document.getElementById('targetUrl').textContent='keyline.test/checkout/confirmation?order=KL-20481';
+    responseBody.textContent=BurpUI.response('200 OK','{"orderId":"KL-20481","status":"confirmed","amountCharged":'+tamperedPrice+',"currency":"USD","storeCreditRemaining":'+(10-tamperedPrice)+'}');
+    setTimeout(checkStep,100);
+  } else {
+    responseBody.textContent=BurpUI.response('402 Payment Required','{"error":"insufficient_funds","message":"Your store credit balance is too low for this order.","required":'+tamperedPrice+',"balance":10.00}');
+    msg.className='cg-message error';
+    msg.textContent='Your store credit balance ($10.00) is too low for this order.';
+  }
+  proxyBadge.className='proxy-badge';
+  btnForward.disabled=true;btnDrop.disabled=true;btnAction.disabled=true;
+  statusDot.className='status-dot green';
+  statusText.textContent=STATUS_ON;
+}
+function forwardRequest(){
+  if(!pendingReq)return;
+  var req=pendingReq;pendingReq=null;
+  processPendingRequest(req,true);
+  setTimeout(checkStep,100);
+}
+function dropRequest(){
+  if(!pendingReq)return;
+  pendingReq=null;
+  proxyBadge.className='proxy-badge';
+  btnForward.disabled=true;btnDrop.disabled=true;btnAction.disabled=true;
+  burpEditor.value='';
+  responseBody.textContent='';
+  statusDot.className='status-dot green';
+  statusText.textContent=STATUS_ON;
+  var msg=document.getElementById('buyMsg');
+  msg.className='cg-message error';
+  msg.textContent='We couldn’t complete your order. Please try again.';
+  toast('Request dropped. The browser never got a response.','error');
+}
+function showActionMenu(){toast('In Burp this menu holds "Send to Repeater", useful for trying several prices without re-clicking Buy now.','info');}
+function resetLab(){
+  currentStep=0;pendingReq=null;isSuccess=false;interceptOn=true;
+  btnIntercept.textContent='Intercept on';
+  btnIntercept.className='burp-action-btn btn-intercept-on';
+  statusDot.className='status-dot green';
+  statusText.textContent=STATUS_ON;
+  btnForward.disabled=true;btnDrop.disabled=true;btnAction.disabled=true;
+  proxyBadge.className='proxy-badge';
+  burpEditor.value='';
+  responseBody.textContent='';
+  document.getElementById('buyMsg').className='cg-message';
+  successBanner.classList.remove('show');
+
+  document.getElementById('page-shop').style.display='block';
+  document.getElementById('page-success').style.display='none';
+  document.getElementById('walletBalance').textContent='$10.00';
+  document.getElementById('targetUrl').textContent='keyline.test/products/vault-hsm';
+
+  renderSteps();
+  toast('Lab restarted.','info');
+}
+function toast(msg,type){
+  var el=document.createElement('div');
+  el.className='toast '+(type||'info');
+  el.textContent=msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(function(){el.remove();},3500);
+}
+setInterval(checkStep,700);
+renderSteps();
+</script>
+</body>
+</html>

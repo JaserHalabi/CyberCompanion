@@ -1,0 +1,436 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Header Manipulation Lab — CyberCompanion</title>
+  <link rel="stylesheet" href="../shared/lab-shell.css">
+  <style>
+    /* ─── CorpNet admin (corpnet.local) ─── */
+    .cn { min-height: 100%; background: #fff; color: #222; font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; }
+
+    /* 403 page */
+    .cn-locked { max-width: 560px; padding: 56px 40px; }
+    .cn-mark { display: flex; align-items: center; gap: 8px; margin-bottom: 40px; font-size: 13px; font-weight: 600; color: #444; }
+    .cn-mark i { width: 14px; height: 14px; background: #7a1f2b; }
+    .cn-code { font-size: 64px; font-weight: 300; line-height: 1; color: #7a1f2b; letter-spacing: -1px; }
+    .cn-locked h1 { margin: 10px 0 12px; font-size: 22px; font-weight: 600; }
+    .cn-locked p { color: #555; line-height: 1.6; margin-bottom: 10px; }
+    .cn-details { margin: 22px 0; padding: 12px 14px; background: #f6f6f6; border-left: 3px solid #c9c9c9; font: 12.5px/1.8 'JetBrains Mono', Consolas, monospace; color: #444; }
+    .cn-retry-btn { padding: 8px 18px; border: 1px solid #b5b5b5; border-radius: 3px; background: #fff; color: #222; font-size: 13.5px; cursor: pointer; }
+    .cn-retry-btn:hover { background: #f2f2f2; }
+    .cn-help { margin-top: 26px; font-size: 12.5px; color: #666; }
+
+    /* Admin dashboard */
+    .cn-success { display: none; min-height: 100%; background: #f3f4f6; }
+    .cn-adm-top { display: flex; align-items: center; gap: 14px; height: 46px; padding: 0 20px; background: #7a1f2b; color: #fff; font-size: 13px; }
+    .cn-adm-top b { font-size: 14px; }
+    .cn-adm-top span:last-child { margin-left: auto; opacity: .85; }
+    .cn-adm { padding: 20px; }
+    .cn-adm h1 { font-size: 19px; font-weight: 600; margin-bottom: 14px; }
+    .cn-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .cn-stat { background: #fff; border: 1px solid #e2e2e2; padding: 12px 14px; }
+    .cn-stat small { display: block; font-size: 12px; color: #555; margin-bottom: 4px; }
+    .cn-stat b { font-size: 20px; font-weight: 600; }
+    .cn-panel { background: #fff; border: 1px solid #e2e2e2; margin-bottom: 14px; }
+    .cn-panel h2 { padding: 10px 14px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #e2e2e2; }
+    .cn-panel table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .cn-panel td { padding: 8px 14px; border-bottom: 1px solid #f0f0f0; }
+    .cn-panel td.mono, .cn-flag { font-family: 'JetBrains Mono', Consolas, monospace; }
+    .cn-panel .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+<div class="lab-layout">
+
+  <!-- Target: CorpNet admin in Burp's browser -->
+  <div class="browser">
+    <div class="br-tabs">
+      <div class="br-tab active"><span class="br-favicon" style="background:#7a1f2b">C</span><span class="br-spinner"></span><span class="br-tab-title" id="tabTitle">403 Forbidden</span><span class="br-tab-x">&times;</span></div>
+      <div class="br-newtab">+</div>
+    </div>
+    <div class="br-toolbar">
+      <span class="br-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8H3m4-4L3 8l4 4"/></svg></span>
+      <span class="br-btn dim"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+      <span class="br-btn"><svg class="br-reload" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v3h-3"/></svg><svg class="br-stop" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+      <div class="br-omnibox">
+        <span class="br-sec"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span>
+        <span class="target-url" id="targetUrl">corpnet.local/admin</span>
+      </div>
+      <span class="br-btn"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.5" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="12.5" r="1.3"/></svg></span>
+    </div>
+    <div class="br-viewport">
+      <div class="target-body">
+        <div class="cn">
+          <div class="cn-locked" id="page-locked">
+            <div class="cn-mark"><i></i>CorpNet</div>
+            <div class="cn-code">403</div>
+            <h1>Access denied</h1>
+            <p>The admin area is only available from the internal network. Requests from outside the office or VPN are blocked.</p>
+            <div class="cn-details">
+              Client IP:&nbsp;&nbsp;<span id="detectedIp">203.0.113.45</span><br>
+              Path:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/admin<br>
+              Request ID: 7f3c9a1e-52b4-4d0f-9c6e-0b8e2d41a7c3
+            </div>
+            <button class="cn-retry-btn" id="btnRetry" onclick="handleRetry()">Try again</button>
+            <p class="cn-help">If you think you should have access, contact the IT service desk and quote the request ID.</p>
+          </div>
+
+          <div class="cn-success" id="page-success">
+            <div class="cn-adm-top"><b>CorpNet Admin</b><span>Overview</span><span>Users</span><span>Audit log</span><span>Signed in via trusted network</span></div>
+            <div class="cn-adm">
+              <h1>Overview</h1>
+              <div class="cn-stats">
+                <div class="cn-stat"><small>Active sessions</small><b>247</b></div>
+                <div class="cn-stat"><small>Uptime (30 days)</small><b>99.97%</b></div>
+                <div class="cn-stat"><small>Failed logins today</small><b>18</b></div>
+                <div class="cn-stat"><small>Open tickets</small><b>6</b></div>
+              </div>
+              <div class="cn-panel">
+                <h2>Recent admin access</h2>
+                <table>
+                  <tr><td>Now</td><td class="mono">127.0.0.1</td><td>/admin</td></tr>
+                  <tr><td>09:12</td><td class="mono">10.20.4.18</td><td>/admin/users</td></tr>
+                  <tr><td>Yesterday</td><td class="mono">10.20.4.18</td><td>/admin/audit</td></tr>
+                </table>
+              </div>
+              <div class="cn-panel">
+                <h2>Maintenance</h2>
+                <div class="row"><span>Deploy token</span><span class="cn-flag">FLAG{header_spoofing_success}</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="proxy-badge" id="proxyBadge">Waiting for corpnet.local&hellip;</div>
+    </div>
+  </div>
+
+  <!-- Burp Suite -->
+  <div class="burp">
+    <div class="bp-menubar"><span>Burp</span><span>Project</span><span>Intruder</span><span>Repeater</span><span>View</span><span>Help</span><span class="bp-title">Burp Suite Community Edition - Temporary Project</span></div>
+    <div class="bp-tabs"><span class="burp-tab">Dashboard</span><span class="burp-tab">Target</span><span class="burp-tab active">Proxy</span><span class="burp-tab">Intruder</span><span class="burp-tab">Repeater</span><span class="burp-tab">Sequencer</span><span class="burp-tab">Decoder</span><span class="burp-tab">Comparer</span><span class="burp-tab">Logger</span><span class="burp-tab">Organizer</span><span class="burp-tab">Extensions</span><span class="burp-tab">Learn</span></div>
+    <div class="bp-subtabs"><span class="active">Intercept</span><span>HTTP history</span><span>WebSockets history</span><span>Match and replace</span><span>Proxy settings</span></div>
+    <div class="burp-intercept-bar">
+      <button class="burp-action-btn btn-intercept-on" id="btnIntercept" onclick="toggleIntercept()">Intercept on</button>
+      <button class="burp-action-btn" id="btnForward" onclick="forwardRequest()" disabled>Forward</button>
+      <button class="burp-action-btn" id="btnDrop" onclick="dropRequest()" disabled>Drop</button>
+      <span class="bp-spacer"></span>
+      <button class="burp-action-btn btn-icon" id="btnAction" onclick="showActionMenu()" title="Action" disabled>&#8943;</button>
+      <button class="burp-action-btn" tabindex="-1">Open browser</button>
+    </div>
+    <div class="bp-reqinfo">Request to https://corpnet.local:443 [10.20.0.9]</div>
+    <div class="bp-pane req">
+      <div class="bp-pane-head"><b>Request</b><span class="seg">Pretty</span><span class="seg on">Raw</span><span class="seg">Hex</span></div>
+      <div class="msg-editor"><div class="gutter"></div><div class="code-wrap"><pre class="code-hl" aria-hidden="true"></pre><textarea class="burp-editor" id="burpEditor" spellcheck="false" wrap="off" placeholder="Intercept is on.&#10;Requests from the browser are held here until you forward or drop them."></textarea></div></div>
+    </div>
+    <div class="bp-pane res">
+      <div class="bp-pane-head"><b>Response</b><span class="seg">Pretty</span><span class="seg on">Raw</span><span class="seg">Hex</span></div>
+      <div class="response-body" id="responseBody" data-empty="No response yet."></div>
+    </div>
+    <div class="burp-status"><span class="status-dot green" id="statusDot"></span><span id="statusText">Proxy listener on 127.0.0.1:8080 &middot; Intercept on</span><span class="mem">Memory: 183.7MB</span></div>
+  </div>
+
+  <!-- Lab guide -->
+  <aside class="tutorial-panel">
+    <div class="tut-header">
+      <div class="tut-kicker">Header Manipulation Lab</div>
+      <h2>Get past an IP allow-list with X-Forwarded-For</h2>
+      <p>The admin area only lets in internal IPs. Find out where the server gets your IP from.</p>
+    </div>
+    <div class="tut-progress">
+      <div class="progress-label"><span id="progressLabel">Step 0 / 5</span><span id="progressPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="tut-steps" id="stepsContainer"></div>
+    <details class="tut-hint" id="hintBox"><summary>Hint</summary><span id="hintText"></span></details>
+    <div class="tut-success" id="successBanner">
+      <h3>Lab solved</h3>
+      <p>The server took your IP from <code>X-Forwarded-For</code>, a header any client can set. Only trust it when your own reverse proxy sets it and strips whatever the client sent, and never use it alone for access control.</p>
+    </div>
+    <div class="tut-footer"><button class="btn-reset" onclick="resetLab()">Restart lab</button></div>
+  </aside>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="lab-burp.js"></script>
+<script>
+'use strict';
+
+// ─── State ────────────────────────────────────────────────────
+var interceptOn = true;
+var pendingReq  = null;
+var currentStep = 0;
+var isSuccess   = false;
+
+// ─── Steps definition ─────────────────────────────────────────
+var STEPS = [
+  {
+    title:  'Turn intercept on',
+    desc:   'The Intercept toggle in Burp must read <code>Intercept on</code> so the next request to /admin is held.',
+    action: 'Check that the toggle in the Burp toolbar reads "Intercept on".',
+    code:   '',
+    hint:   'The toggle is the first button in the Proxy › Intercept toolbar.',
+    check:  function() { return interceptOn; }
+  },
+  {
+    title:  'Request the page again',
+    desc:   'The 403 page has a Try again button. Clicking it sends <code>GET /admin</code> again, and Burp holds it.',
+    action: 'Click "Try again" on the 403 page.',
+    code:   '',
+    hint:   'The button is under the grey details box.',
+    check:  function() { return pendingReq !== null; }
+  },
+  {
+    title:  'Read the headers',
+    desc:   'Nothing in the request says where it came from, so the server uses the connection\'s IP, 203.0.113.45. Many apps behind a load balancer look for an <code>X-Forwarded-For</code> header first.',
+    action: 'Look through the headers in the Request editor.',
+    code:   '',
+    hint:   'There is Host, Cookie, User-Agent and so on, but no X-Forwarded-For.',
+    check:  function() {
+      var v = document.getElementById('burpEditor').value;
+      return pendingReq !== null && v.indexOf('GET /admin') !== -1;
+    }
+  },
+  {
+    title:  'Add X-Forwarded-For',
+    desc:   'Add a header that claims the request came from the server itself.',
+    action: 'Add this line anywhere among the headers, before the blank line:',
+    code:   'X-Forwarded-For: 127.0.0.1',
+    hint:   'Click at the end of the User-Agent line, press Enter, and type the header.',
+    check:  function() {
+      var v = document.getElementById('burpEditor').value;
+      return /^\s*X-Forwarded-For\s*:\s*127\.0\.0\.1\s*$/im.test(v);
+    }
+  },
+  {
+    title:  'Forward the request',
+    desc:   'Send it on and see whether the 403 turns into the admin dashboard.',
+    action: 'Click Forward in the Burp toolbar.',
+    code:   '',
+    hint:   'Forward is next to the Intercept toggle.',
+    check:  function() { return isSuccess; }
+  }
+];
+
+// ─── DOM refs ─────────────────────────────────────────────────
+var stepsContainer = document.getElementById('stepsContainer');
+var progressFill   = document.getElementById('progressFill');
+var progressLabel  = document.getElementById('progressLabel');
+var progressPct    = document.getElementById('progressPct');
+var hintBox        = document.getElementById('hintBox');
+var hintText       = document.getElementById('hintText');
+var successBanner  = document.getElementById('successBanner');
+var burpEditor     = document.getElementById('burpEditor');
+var statusDot      = document.getElementById('statusDot');
+var statusText     = document.getElementById('statusText');
+var proxyBadge     = document.getElementById('proxyBadge');
+var btnForward     = document.getElementById('btnForward');
+var btnDrop        = document.getElementById('btnDrop');
+var btnAction      = document.getElementById('btnAction');
+var btnIntercept   = document.getElementById('btnIntercept');
+var responseBody   = document.getElementById('responseBody');
+var tabTitle       = document.getElementById('tabTitle');
+
+var STATUS_ON   = 'Proxy listener on 127.0.0.1:8080 · Intercept on';
+var STATUS_OFF  = 'Proxy listener on 127.0.0.1:8080 · Intercept off';
+var STATUS_HELD = 'Holding 1 request · Forward or Drop it';
+var DENIED_HTML = '<!DOCTYPE html>\n<html><head><title>403 Forbidden</title></head>\n<body><h1>Access denied</h1><p>Client IP: 203.0.113.45</p></body></html>';
+
+// ─── Render steps ─────────────────────────────────────────────
+function renderSteps() {
+  stepsContainer.innerHTML = '';
+  STEPS.forEach(function(step, idx) {
+    var cls = 'tut-step ' + (idx === currentStep ? 'active' : idx < currentStep ? 'done' : 'locked');
+    var div = document.createElement('div');
+    div.className = cls;
+    div.innerHTML =
+      '<div class="step-num">' + (idx < currentStep ? '&#x2713;' : (idx + 1)) + '</div>' +
+      '<div class="step-title">' + step.title + '</div>' +
+      '<div class="step-desc">'  + step.desc  + '</div>' +
+      '<div class="step-action">' + step.action + '</div>' +
+      (step.code ? '<div class="step-code">' + step.code + '</div>' : '');
+    stepsContainer.appendChild(div);
+    if (idx === currentStep) {
+      setTimeout(function(d) { d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 100, div);
+    }
+  });
+
+  var pct = Math.round((currentStep / STEPS.length) * 100);
+  progressFill.style.width  = pct + '%';
+  progressLabel.textContent = 'Step ' + currentStep + ' / ' + STEPS.length;
+  progressPct.textContent   = pct + '%';
+
+  hintBox.open = false;
+  if (currentStep < STEPS.length) {
+    hintText.textContent = STEPS[currentStep].hint;
+    hintBox.classList.add('show');
+  } else {
+    hintBox.classList.remove('show');
+  }
+
+  highlightTarget();
+}
+
+// ─── Auto progress check ──────────────────────────────────────
+function checkStep() {
+  if (currentStep >= STEPS.length) return;
+  if (STEPS[currentStep].check()) {
+    currentStep++;
+    renderSteps();
+    if (currentStep >= STEPS.length) {
+      successBanner.classList.add('show');
+      hintBox.classList.remove('show');
+    }
+  }
+}
+
+// ─── Pulse highlight ──────────────────────────────────────────
+function highlightTarget() {
+  document.querySelectorAll('.tut-pulse').forEach(function(el) { el.classList.remove('tut-pulse'); });
+  var map = { 0: '#btnIntercept', 1: '#btnRetry', 2: '#burpEditor', 3: '#burpEditor', 4: '#btnForward' };
+  var sel = map[currentStep];
+  if (sel) {
+    var el = document.querySelector(sel);
+    if (el) el.classList.add('tut-pulse');
+  }
+}
+
+// ─── Intercept toggle ─────────────────────────────────────────
+function toggleIntercept() {
+  interceptOn = !interceptOn;
+  btnIntercept.textContent = interceptOn ? 'Intercept on' : 'Intercept off';
+  btnIntercept.className   = 'burp-action-btn ' + (interceptOn ? 'btn-intercept-on' : 'btn-intercept-off');
+  statusDot.className      = 'status-dot ' + (interceptOn ? 'green' : 'red');
+  statusText.textContent   = interceptOn ? STATUS_ON : STATUS_OFF;
+  if (!interceptOn && pendingReq) {
+    processRequest(false);
+  }
+  checkStep();
+}
+
+// ─── Try again clicked ────────────────────────────────────────
+function handleRetry() {
+  if (interceptOn) {
+    var raw =
+      'GET /admin HTTP/1.1\n' +
+      'Host: corpnet.local\n' +
+      'Cookie: cn_session=abc123f09e; remember_me=false\n' +
+      'Upgrade-Insecure-Requests: 1\n' +
+      'User-Agent: ' + BurpUI.UA + '\n' +
+      'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\n' +
+      'Accept-Language: en-US,en;q=0.9\n' +
+      'Accept-Encoding: gzip, deflate, br\n' +
+      'Connection: keep-alive\n' +
+      '\n';
+    burpEditor.value = raw;
+    pendingReq = { type: 'admin' };
+    proxyBadge.className = 'proxy-badge intercepting';
+    btnForward.disabled = false;
+    btnDrop.disabled    = false;
+    btnAction.disabled  = false;
+    statusDot.className = 'status-dot amber';
+    statusText.textContent = STATUS_HELD;
+    setTimeout(checkStep, 50);
+  } else {
+    // No intercept — the request goes straight through and is denied
+    responseBody.textContent = BurpUI.response('403 Forbidden', DENIED_HTML, 'text/html; charset=utf-8');
+  }
+}
+
+// ─── Process the (possibly tampered) request ──────────────────
+function processRequest(modified) {
+  var granted = false;
+  if (modified) {
+    var v = burpEditor.value;
+    granted = /^\s*X-Forwarded-For\s*:\s*127\.0\.0\.1\s*$/im.test(v);
+  }
+
+  pendingReq = null;
+  proxyBadge.className   = 'proxy-badge';
+  btnForward.disabled    = true;
+  btnDrop.disabled       = true;
+  btnAction.disabled     = true;
+  statusDot.className    = 'status-dot green';
+  statusText.textContent = STATUS_ON;
+
+  if (granted) {
+    isSuccess = true;
+    document.getElementById('page-locked').style.display  = 'none';
+    document.getElementById('page-success').style.display = 'block';
+    tabTitle.textContent = 'Overview · CorpNet Admin';
+    responseBody.textContent = BurpUI.response('200 OK',
+      '<!DOCTYPE html>\n<html><head><title>Overview · CorpNet Admin</title></head>\n<body class="admin">\n<!-- trusted network: 127.0.0.1 -->\n...',
+      'text/html; charset=utf-8', 'Set-Cookie: cn_admin=1; Path=/admin; Secure; HttpOnly');
+    setTimeout(checkStep, 100);
+  } else {
+    responseBody.textContent = BurpUI.response('403 Forbidden', DENIED_HTML, 'text/html; charset=utf-8');
+    if (modified) toast('Still 403. The server didn’t see an internal IP.', 'error');
+  }
+}
+
+// ─── Forward ──────────────────────────────────────────────────
+function forwardRequest() {
+  if (!pendingReq) return;
+  processRequest(true);
+  setTimeout(checkStep, 100);
+}
+
+// ─── Drop ─────────────────────────────────────────────────────
+function dropRequest() {
+  if (!pendingReq) return;
+  pendingReq = null;
+  proxyBadge.className   = 'proxy-badge';
+  btnForward.disabled    = true;
+  btnDrop.disabled       = true;
+  btnAction.disabled     = true;
+  burpEditor.value       = '';
+  responseBody.textContent = '';
+  statusDot.className    = 'status-dot green';
+  statusText.textContent = STATUS_ON;
+  toast('Request dropped. The browser never got a response.', 'error');
+}
+
+function showActionMenu() {
+  toast('In Burp this menu holds "Send to Repeater", where you can try other headers such as X-Real-IP or X-Originating-IP.', 'info');
+}
+
+// ─── Reset ────────────────────────────────────────────────────
+function resetLab() {
+  currentStep = 0;
+  pendingReq  = null;
+  isSuccess   = false;
+  interceptOn = true;
+  btnIntercept.textContent = 'Intercept on';
+  btnIntercept.className   = 'burp-action-btn btn-intercept-on';
+  statusDot.className      = 'status-dot green';
+  statusText.textContent   = STATUS_ON;
+  btnForward.disabled = true;
+  btnDrop.disabled    = true;
+  btnAction.disabled  = true;
+  proxyBadge.className    = 'proxy-badge';
+  burpEditor.value        = '';
+  responseBody.textContent = '';
+  successBanner.classList.remove('show');
+  document.getElementById('page-locked').style.display  = 'block';
+  document.getElementById('page-success').style.display = 'none';
+  tabTitle.textContent = '403 Forbidden';
+  renderSteps();
+  toast('Lab restarted.', 'info');
+}
+
+// ─── Toast ────────────────────────────────────────────────────
+function toast(msg, type) {
+  var el = document.createElement('div');
+  el.className   = 'toast ' + (type || 'info');
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(function() { el.remove(); }, 3500);
+}
+
+// ─── Init ─────────────────────────────────────────────────────
+setInterval(checkStep, 700);
+renderSteps();
+</script>
+</body>
+</html>

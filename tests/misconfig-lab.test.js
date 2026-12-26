@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const FILE = path.join(__dirname, '..', 'misconfig-lab.html');
+const FILE = path.join(__dirname, '..', 'src', 'labs', 'misconfig', 'misconfig-lab.html');
 const read = () => fs.readFileSync(FILE, 'utf8');
 
 test('misconfig-lab.html exists and loads the shell and simulator', () => {
   const html = read();
-  assert.match(html, /<link[^>]+href="lab-shell\.css"/);
+  assert.match(html, /<link[^>]+href="\.\.\/shared\/lab-shell\.css"/);
   assert.match(html, /<script[^>]+src="lab-misconfig\.js"/);
 });
 
@@ -49,7 +49,7 @@ test('misconfig-lab.html inline scripts never contain a literal closing script t
 });
 
 test('every data-href in misconfig-lab.html resolves to a real (non-debug) view', () => {
-  const S = require('../lab-misconfig.js');
+  const S = require('../src/labs/misconfig/lab-misconfig.js');
   const hrefs = [...read().matchAll(/data-href="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(hrefs.length > 10);
   for (const h of hrefs) {
@@ -99,7 +99,7 @@ test('progress is order-free: seen() checks every unfinished step, tracks done[]
 test('no step is described as locked or as needing an earlier step', () => {
   const html = read();
   assert.ok(!/locked/i.test(html), 'no "locked" in lab page');
-  const g = fs.readFileSync(path.join(__dirname, '..', 'lab-misconfig-guides.js'), 'utf8');
+  const g = fs.readFileSync(path.join(__dirname, '..', 'src', 'labs', 'misconfig', 'lab-misconfig-guides.js'), 'utf8');
   assert.ok(!/locked|must be done first|do this first|in order/i.test(g));
 });
 

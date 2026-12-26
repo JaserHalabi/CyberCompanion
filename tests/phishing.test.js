@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const P = require('../phishing.js');
+const P = require('../src/labs/phishing/phishing.js');
 
 const SEEDS_25 = Array.from({ length: 25 }, (_, i) => i + 1);
 const SEEDS_10 = SEEDS_25.slice(0, 10);

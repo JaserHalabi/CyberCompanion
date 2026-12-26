@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const S = require('../lab-misconfig.js');
+const S = require('../src/labs/misconfig/lab-misconfig.js');
 
 const BAD = ['content-security-policy', 'strict-transport-security', 'x-frame-options', 'x-content-type-options'];
 const hdr = (r, n) => (r.headers.find((h) => h[0].toLowerCase() === n.toLowerCase()) || [])[1];

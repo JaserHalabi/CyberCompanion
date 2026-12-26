@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOC Wall Challenge — CyberCompanion</title>
+<link rel="stylesheet" href="../shared/lab-shell.css">
+<style>
+/* ─── The wall: a dark control room that fills the shell's browser area ─── */
+.browser.wall { --bg: #0b0f14; --panel: #111821; --panel2: #0d131a; --line: #1f2a36; --txt: #c9d4df; --dim: #8a9bb0; --grn: #3ddc84; --amb: #f5b942; --red: #ff5d5d; --blu: #5ab0ff;
+  position: relative; background: var(--bg); color: var(--txt); font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; font-size: 13px; }
+.wall-bar { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px; background: #080b0f; border-bottom: 1px solid var(--line); flex-shrink: 0; user-select: none; }
+.wall-logo { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 4px; background: #1d5a3c; font: 700 11px/1 'JetBrains Mono', monospace; color: #fff; }
+.wall-name { font-size: 13px; font-weight: 600; color: #e8edf2; white-space: nowrap; }
+.wall-host { margin-left: auto; font: 11.5px/1 'JetBrains Mono', monospace; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-btn { height: 26px; padding: 0 12px; border: 1px solid #2c3a49; border-radius: 4px; background: #131b24; color: #d5dbe1; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.wall-btn:hover:not(:disabled) { background: #1a2531; border-color: #3d5066; }
+.wall-btn:disabled { color: #5c6874; cursor: default; }
+.wall-btn.primary { height: 34px; padding: 0 20px; border-color: #2c7a4b; background: #1d5a3c; color: #fff; font-size: 13px; }
+.wall-btn.primary:hover:not(:disabled) { background: #247049; }
+.wall-btn:focus-visible, .alert:focus-visible, .opt:focus-visible, .lrow:focus-visible { outline: 2px solid var(--blu); outline-offset: 2px; }
+
+.brief { display: flex; align-items: center; min-height: 34px; padding: 6px 16px; background: #0d1520; border-bottom: 1px solid var(--line); flex-shrink: 0; font-size: 12.5px; line-height: 1.4; color: #b6c4d2; }
+.brief.flash { color: #e8edf2; }
+.brief.bad { color: #f2b3ae; }
+.brief.good { color: #8fe3b0; }
+
+.board { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; transition: opacity .2s ease; }
+.board.dim { opacity: .35; pointer-events: none; }
+.row { display: flex; gap: 10px; }
+.pn { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; min-width: 0; }
+.lbl { color: var(--dim); font: 500 11px/1.2 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
+.big { margin-top: 3px; font: 700 22px/1.1 'JetBrains Mono', monospace; color: #fff; font-variant-numeric: tabular-nums; }
+.kpi { flex: 1; }
+.g { color: var(--grn); } .a { color: var(--amb); } .r { color: var(--red); } .b { color: var(--blu); }
+.graph-pn { flex-shrink: 0; display: flex; align-items: center; gap: 14px; padding: 7px 12px; }
+.graph-meta { width: 108px; flex-shrink: 0; }
+.graph-meta .sub { margin-top: 3px; font: 11.5px/1.3 'JetBrains Mono', monospace; color: var(--dim); }
+#trafficGraph { flex: 1; min-width: 0; height: 64px; display: block; }
+
+.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 28%) minmax(0, 1fr) minmax(280px, 31%); gap: 10px; }
+.col { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+.col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.col-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; }
+.col-body { scrollbar-color: #26303a transparent; scrollbar-width: thin; }
+.col-body::-webkit-scrollbar { width: 8px; }
+.col-body::-webkit-scrollbar-thumb { background: #26303a; border-radius: 4px; }
+.empty { color: var(--dim); font-size: 13px; line-height: 1.5; padding: 6px 2px; }
+
+/* alert queue */
+.alert { display: block; width: 100%; margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.alert:hover { border-color: #34475b; }
+.alert.sel { border-color: var(--blu); background: #0f1a27; }
+.alert.hot { border-color: rgba(255, 93, 93, .6); animation: pulse 1.6s ease-in-out infinite; }
+.alert.closed { opacity: .6; cursor: default; }
+.alert-top { display: flex; align-items: flex-start; gap: 8px; }
+.sev { flex-shrink: 0; padding: 2px 7px; border-radius: 4px; font: 700 11px/1.3 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; }
+.sev.high { background: rgba(255, 93, 93, .15); color: var(--red); border: 1px solid rgba(255, 93, 93, .5); }
+.sev.medium { background: rgba(245, 185, 66, .12); color: var(--amb); border: 1px solid rgba(245, 185, 66, .45); }
+.sev.low { background: rgba(90, 176, 255, .1); color: var(--blu); border: 1px solid rgba(90, 176, 255, .4); }
+.alert-title { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.35; color: #e8edf2; }
+.alert-state { margin-top: 5px; font: 11.5px/1.2 'JetBrains Mono', monospace; color: var(--dim); }
+.alert-state.proved { color: var(--grn); }
+.alert-state.missed { color: var(--red); }
+.timer { height: 3px; margin-top: 6px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.timer i { display: block; height: 100%; width: 100%; background: var(--amb); }
+.alert.hot .timer i { background: var(--red); }
+.alert.closed .timer { display: none; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 93, 93, 0); } 50% { box-shadow: 0 0 0 3px rgba(255, 93, 93, .2); } }
+
+/* live log */
+.log-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0; font: 12px/18px 'JetBrains Mono', Consolas, monospace; font-variant-ligatures: none; outline: none; position: relative; }
+.log-body { scrollbar-color: #26303a transparent; scrollbar-width: thin; }
+.log-body::-webkit-scrollbar { width: 8px; }
+.log-body::-webkit-scrollbar-thumb { background: #26303a; border-radius: 4px; }
+.lrow { display: block; width: 100%; padding: 1px 12px; border: 0; border-left: 3px solid transparent; background: transparent; color: #8fa1b3; font: inherit; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+button.lrow { cursor: pointer; }
+button.lrow:hover { background: #151e29; color: #e8edf2; }
+.lrow.fresh { animation: rowin .4s ease-out; }
+.log-filter { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line, #1f2a36); }
+.log-filter input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #2a3644; border-radius: 6px; background: #0b1118; color: #e8edf2; font: 12px/1.3 'JetBrains Mono', Consolas, monospace; }
+.log-filter input:focus { outline: none; border-color: var(--amb); }
+.log-filter input:disabled { opacity: .55; cursor: not-allowed; }
+.log-count { flex: none; font: 11px/1 'JetBrains Mono', monospace; color: var(--dim); }
+.lrow.picked { background: rgba(61, 220, 132, .12); border-left-color: var(--grn); color: #fff; }
+.lrow.nope { background: rgba(255, 93, 93, .1); }
+@keyframes rowin { from { opacity: 0; transform: translateY(5px); } }
+.snap-tag { font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--amb); }
+.log-note { padding: 28px 18px; color: var(--dim); font-size: 13px; line-height: 1.5; }
+.log-live-tag { font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--grn); }
+
+/* respond panel */
+.respond { position: relative; }
+.rp-title { font-size: 14px; font-weight: 600; line-height: 1.35; color: #fff; }
+.rp-desc { margin-top: 12px; padding: 10px 12px; border: 1px solid #2a3644; border-radius: 6px; background: #0f1720; font-size: 13px; line-height: 1.5; color: #e8edf2; }
+.rp-sub { margin-top: 6px; font-size: 13px; line-height: 1.5; color: #b6c4d2; }
+.rp-step { margin-top: 12px; font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--amb); }
+.rp-label { margin-top: 12px; font-size: 12px; color: var(--dim); }
+.rp-label + .rp-proof { margin-top: 6px; }
+.rp-proof { margin-top: 12px; padding: 8px 10px; border: 1px solid rgba(61, 220, 132, .4); border-radius: 6px; background: rgba(61, 220, 132, .06); font: 11.5px/1.5 'JetBrains Mono', monospace; color: #bfeed2; overflow-wrap: anywhere; }
+.opt { display: block; width: 100%; margin-top: 7px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); color: #d5dbe1; font: inherit; font-size: 12.5px; line-height: 1.4; text-align: left; cursor: pointer; }
+.opt:hover:not(:disabled) { border-color: #3d5066; color: #fff; }
+.opt.ok { border-color: rgba(61, 220, 132, .6); background: rgba(61, 220, 132, .08); color: #fff; }
+.opt.no { border-color: rgba(255, 93, 93, .45); background: rgba(255, 93, 93, .06); }
+.opt:disabled { cursor: default; }
+.opt:disabled:not(.ok):not(.no) { opacity: .5; }
+.why { margin-top: 5px; font-size: 12px; line-height: 1.5; color: var(--dim); }
+.why.ok { color: #8fe3b0; }
+.why.no { color: #f2b3ae; }
+.float { position: absolute; right: 16px; top: 40px; z-index: 5; color: var(--grn); font: 700 20px/1 'JetBrains Mono', monospace; pointer-events: none; animation: up 1.8s ease-out forwards; }
+@keyframes up { 0% { opacity: 0; transform: translateY(10px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
+
+/* paused / intro / summary overlays */
+.overlay { position: absolute; left: 0; right: 0; bottom: 0; top: 38px; z-index: 20; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 11, 15, .82); }
+.overlay.show { display: flex; }
+.sheet { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px 26px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.sheet { scrollbar-color: #26303a transparent; scrollbar-width: thin; }
+.sheet::-webkit-scrollbar { width: 8px; }
+.sheet::-webkit-scrollbar-thumb { background: #26303a; border-radius: 4px; }
+.sheet h2 { font-size: 20px; font-weight: 600; color: #fff; }
+.sheet p { margin-top: 10px; font-size: 13.5px; line-height: 1.6; color: #b6c4d2; }
+.sheet ul { margin: 10px 0 0 18px; font-size: 13px; line-height: 1.7; color: #b6c4d2; }
+.sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
+.paused-banner { display: none; position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 15; padding: 12px 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font: 700 15px/1 'JetBrains Mono', monospace; letter-spacing: .1em; color: var(--amb); }
+.browser.is-paused .paused-banner { display: block; }
+.sum-head { display: flex; align-items: center; gap: 22px; }
+.grade { font: 800 56px/1 'IBM Plex Sans', sans-serif; color: var(--grn); }
+.grade.mid { color: var(--amb); }
+.grade.low { color: var(--red); }
+.sum-stats { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.sum-stats div { min-width: 90px; }
+.sum-stats b { display: block; margin-top: 2px; font: 700 18px/1.2 'JetBrains Mono', monospace; color: #fff; }
+.sum-rows { margin-top: 16px; display: grid; gap: 8px; }
+.sum-row { padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
+.sum-row.missed { border-color: rgba(255, 93, 93, .4); }
+.sum-row.wrongs { border-color: rgba(245, 185, 66, .4); }
+.sum-row .t { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #e8edf2; }
+.sum-row .t span.res { margin-left: auto; font: 600 11.5px/1 'JetBrains Mono', monospace; color: var(--grn); white-space: nowrap; }
+.sum-row.missed .t span.res { color: var(--red); }
+.sum-row.wrongs .t span.res { color: var(--amb); }
+.sum-row .d { margin-top: 5px; font-size: 12.5px; line-height: 1.5; color: #b6c4d2; }
+.sum-row code { display: block; margin-top: 4px; font: 11.5px/1.5 'JetBrains Mono', monospace; color: #bfeed2; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .alert.hot, .lrow.fresh, .float, .board { animation: none; transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="lab-layout">
+  <div class="lab-col">
+    <div class="browser wall" id="wall">
+      <div class="wall-bar">
+        <span class="wall-logo">SW</span>
+        <span class="wall-name">SOC Wall · <span id="companyName"></span></span>
+        <span class="wall-host" id="hostName"></span>
+        <button class="wall-btn" id="pauseBtn" type="button" onclick="togglePause()" disabled>Pause</button>
+      </div>
+      <div class="brief" id="brief" role="status" aria-live="polite"></div>
+      <div class="board" id="board">
+        <div class="row">
+          <div class="pn kpi"><div class="lbl">Shift left</div><div class="big" id="kpiClock">5:00</div></div>
+          <div class="pn kpi"><div class="lbl">Score</div><div class="big g" id="kpiScore">0</div></div>
+          <div class="pn kpi"><div class="lbl">Streak</div><div class="big a" id="kpiStreak">×0</div></div>
+          <div class="pn kpi"><div class="lbl">Requests / s</div><div class="big" id="kpiRps">0</div></div>
+          <div class="pn kpi"><div class="lbl">Open alerts</div><div class="big r" id="kpiOpen">0</div></div>
+        </div>
+        <div class="pn graph-pn">
+          <div class="graph-meta"><div class="lbl">Traffic</div><div class="sub" id="graphMax">last 60 s</div></div>
+          <svg id="trafficGraph" viewBox="0 0 600 64" preserveAspectRatio="none" role="img" aria-label="Requests per second over the last minute"></svg>
+        </div>
+        <div class="cols">
+          <section class="pn col" aria-label="Alert queue">
+            <div class="col-head"><span class="lbl">Alert queue</span></div>
+            <div class="col-body" id="alertQueue"></div>
+          </section>
+          <section class="pn col" aria-label="Live log">
+            <div class="col-head"><span class="lbl">Live log</span><span id="logTag" class="log-live-tag">Live</span></div>
+            <div class="log-filter"><input id="logFilter" type="search" autocomplete="off" spellcheck="false" placeholder="Select an alert to freeze and filter the log" aria-label="Filter the frozen log" disabled><span id="logCount" class="log-count"></span></div>
+            <div class="log-body" id="logBody" tabindex="0"></div>
+          </section>
+          <section class="pn col respond" id="respondCol" aria-label="Respond">
+            <div class="col-head"><span class="lbl">Respond</span></div>
+            <div class="col-body" id="respondPanel"></div>
+          </section>
+        </div>
+      </div>
+      <div class="paused-banner" id="pausedBanner">PAUSED</div>
+
+      <div class="overlay show" id="introPanel">
+        <div class="sheet">
+          <h2>Tonight's shift at <span id="introCompany"></span></h2>
+          <p>You are on the security desk for a small online shop. Everything on this wall is simulated and invented: the shop, its visitors and every address. Nothing here touches a real system.</p>
+          <ul>
+            <li>Traffic scrolls past all the time. When something suspicious starts, an alert appears in the queue.</li>
+            <li>Select an alert. The log freezes on that moment. Click the one line that proves the attack.</li>
+            <li>Then choose the fix that actually closes the weakness. Quick, correct work scores more.</li>
+            <li>Alerts get more serious the longer they wait, and unanswered ones are missed. The shift lasts five minutes.</li>
+          </ul>
+          <div class="sheet-actions"><button class="wall-btn primary" type="button" id="startBtn" onclick="startShift()">Start the shift</button></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="summaryPanel" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+<script src="soc-wall.js"></script>
+<script>
+'use strict';
+var W = window.SocWall;
+function $(id) { return document.getElementById(id); }
+
+var LIFETIME_MS = W.LIFETIME_MS;  // from the engine: an unanswered alert is missed after this long
+var GRAPH_SECONDS = 60;
+var LOG_LIMIT = 200;          // rendered log lines kept in the DOM (the engine keeps all of them)
+var SNAPSHOT_LINES = 500;     // how much recent log an alert freezes for the learner to search
+var MAX_DT_MS = 1000;         // longest step handed to the engine in one go
+var TICK_EVERY_MS = 100;
+
+var shift = null;
+var selected = null;          // selected alert id
+var paused = false;
+var running = false;
+var timer = null;
+var lastTs = 0;
+var graphAt = 0;
+var rendered = 0;             // how many engine lines the live log has rendered
+var snapshotStart = 0, snapshotEnd = 0;
+var rowById = {};
+var alertEls = {};
+var briefTimer = null;
+var picked = {};              // lineId -> 'picked' | 'nope' for the selected alert's snapshot
+var lastChoice = {};          // alertId -> { optionId, kind, why }
+
+document.getElementById('companyName').textContent = W.COMPANY;
+document.getElementById('hostName').textContent = W.HOST;
+document.getElementById('introCompany').textContent = W.COMPANY;
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function fmtNum(n) { return String(n === 0 ? 0 : n); } /* never "-0" */
+function alertById(id) { for (var i = 0; i < shift.alerts.length; i++) if (shift.alerts[i].id === id) return shift.alerts[i]; return null; }
+function isLiveAlert(a) { return a.status === 'open' || a.status === 'proved'; }
+
+/* ───── brief / notices ───── */
+var DEFAULT_BRIEF = 'Watch the traffic. When an alert appears, select it, find the line that proves the attack, then pick the fix.';
+function setBrief(text, kind, sticky) {
+  var b = $('brief');
+  b.textContent = text;
+  b.className = 'brief' + (kind ? ' flash ' + kind : '');
+  if (briefTimer) clearTimeout(briefTimer);
+  if (!sticky) briefTimer = setTimeout(function () { b.textContent = DEFAULT_BRIEF; b.className = 'brief'; }, 7000);
+}
+
+/* ───── shift lifecycle ───── */
+function startShift() {
+  var seed = Date.now() & 0x7fffffff;
+  shift = W.createShift(seed);
+  selected = null; paused = false; picked = {}; lastChoice = {};
+  rendered = 0; rowById = {}; alertEls = {};
+  clear($('logBody')); clear($('alertQueue')); clear($('summaryPanel'));
+  $('summaryPanel').classList.remove('show');
+  $('introPanel').classList.remove('show');
+  $('wall').classList.remove('is-paused');
+  $('board').classList.remove('dim');
+  $('pauseBtn').disabled = false;
+  $('pauseBtn').textContent = 'Pause';
+  setBrief(DEFAULT_BRIEF, '', true);
+  lastTs = performance.now();
+  running = true;
+  if (timer) clearInterval(timer);
+  timer = setInterval(frame, TICK_EVERY_MS);
+  renderAll();
+}
+
+function frame() {
+  if (!running || paused || !shift) { lastTs = performance.now(); return; }
+  var now = performance.now();
+  var dt = Math.min(now - lastTs, MAX_DT_MS);
+  lastTs = now;
+  advance(dt);
+}
+
+function advance(dt) {
+  var events = W.tick(shift, dt);
+  handleEvents(events);
+  updateLive(true);
+}
+
+function handleEvents(events) {
+  var queueDirty = false, lineEvents = false, ended = false, selectedMissed = false;
+  events.forEach(function (ev) {
+    if (ev.type === 'alert') {
+      queueDirty = true;
+      var a = alertById(ev.id);
+      setBrief('New alert: ' + W.PLAYBOOK[a.type].title + '.', '');
+    } else if (ev.type === 'escalate') { queueDirty = true; }
+    else if (ev.type === 'missed') {
+      queueDirty = true;
+      if (ev.id === selected) selectedMissed = true;
+      setBrief('An alert went unanswered and is now missed (−' + W.MISS_PENALTY + ').', 'bad');
+    } else if (ev.type === 'line') { lineEvents = true; }
+    else if (ev.type === 'end') { ended = true; }
+  });
+  if (queueDirty) renderQueue();
+  if (selectedMissed) { selected = null; renderLog(); renderRespond(); lineEvents = false; }
+  if (lineEvents) syncLog();
+  if (ended) endShift();
+}
+
+function endShift() {
+  running = false;
+  if (timer) { clearInterval(timer); timer = null; }
+  $('pauseBtn').disabled = true;
+  renderAll();
+  renderSummary();
+}
+
+/* ───── pause ───── */
+function togglePause() {
+  if (!shift || !running) return;
+  paused = !paused;
+  lastTs = performance.now();
+  $('wall').classList.toggle('is-paused', paused);
+  $('board').classList.toggle('dim', paused);
+  $('pauseBtn').textContent = paused ? 'Resume' : 'Pause';
+  if (paused) { clear($('logBody')); rowById = {}; $('logBody').appendChild(el('div', 'log-note', 'Paused. The log is hidden until you resume.')); }
+  else { renderLog(); }
+}
+document.addEventListener('visibilitychange', function () {
+  /* a hidden window must not run the shift in the background: pause it */
+  if (document.hidden && running && !paused) togglePause();
+});
+
+/* ───── selecting an alert and clicking lines ───── */
+$('logFilter').addEventListener('input', function () { if (selected) renderLog(); });
+
+function selectAlert(id) {
+  if (!shift || paused || !running) return;
+  var a = alertById(id);
+  if (!a || !isLiveAlert(a)) return;
+  if (selected !== id) $('logFilter').value = '';
+  selected = id;
+  picked = {};
+  buildSnapshotRange(a);
+  snapshotCount = a.lineIds.length;
+  renderQueue();
+  renderLog();
+  renderRespond();
+}
+
+function clickLine(id) {
+  if (!shift || paused || !running) return;
+  if (!selected) { setBrief('Select an alert first, then click the line that proves it.', ''); return; }
+  var a = alertById(selected);
+  if (!a || !isLiveAlert(a)) return;
+  var res = W.proveLine(shift, selected, id);
+  var delta = res.delta;
+  if (res.kind === 'proved') {
+    picked[id] = 'picked';
+    setBrief('Proof found: that request is part of the attack (+' + delta + '). Now choose the fix.', 'good');
+    floatPoints(delta);
+  } else if (res.kind === 'false-alarm') {
+    picked[id] = 'nope';
+    setBrief('False alarm: that is an ordinary request (' + fmtNum(delta) + ').', 'bad');
+  } else if (res.kind === 'wrong-alert') {
+    setBrief('That line belongs to a different alert. No change to your score.', '');
+  } else if (res.kind === 'already') {
+    setBrief('You already proved this one. Choose the fix.', '');
+  } else if (res.kind === 'closed') {
+    setBrief('That alert is closed.', '');
+  }
+  updateKpis();
+  renderQueue();
+  applyPicks();
+  renderRespond();
+}
+
+function chooseOption(id) {
+  if (!shift || paused || !running || !selected) return;
+  var aid = selected;
+  var res = W.respond(shift, aid, id);
+  if (res.kind === 'correct') {
+    lastChoice[aid] = { optionId: id, kind: 'correct', why: res.why };
+    setBrief('Fixed. +' + res.delta + ' points.', 'good');
+    floatPoints(res.delta);
+    renderLog();
+  } else if (res.kind === 'wrong') {
+    lastChoice[aid] = { optionId: id, kind: 'wrong', why: res.why, tried: (lastChoice[aid] && lastChoice[aid].tried || []).concat(id) };
+    setBrief('Not the right fix (' + fmtNum(res.delta) + '). Read why, then try another.', 'bad');
+  } else if (res.kind === 'not-proved') {
+    setBrief('Find the proof line in the log first.', '');
+  } else if (res.kind === 'closed') {
+    setBrief('That alert is closed.', '');
+  }
+  updateKpis();
+  renderQueue();
+  renderRespond();
+}
+
+function floatPoints(n) {
+  if (n <= 0) return;
+  var f = el('div', 'float', '+' + n);
+  $('respondCol').appendChild(f);
+  setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1900);
+}
+
+/* ───── rendering ───── */
+function renderAll() { updateKpis(); renderQueue(); renderLog(); renderRespond(); renderGraph(); }
+
+function updateLive(frameTick) {
+  updateKpis();
+  updateTimers();
+  var t = performance.now();
+  if (t - graphAt > 400) { graphAt = t; renderGraph(); }
+}
+
+function fmtClock(ms) {
+  var s = Math.max(0, Math.ceil(ms / 1000));
+  return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+}
+
+function updateKpis() {
+  if (!shift) return;
+  $('kpiClock').textContent = fmtClock(W.SHIFT_MS - shift.elapsed);
+  $('kpiScore').textContent = fmtNum(shift.score);
+  $('kpiScore').className = 'big ' + (shift.score < 0 ? 'r' : 'g');
+  $('kpiStreak').textContent = '×' + shift.streak;
+  var open = shift.alerts.filter(isLiveAlert).length;
+  $('kpiOpen').textContent = open;
+  $('kpiOpen').className = 'big ' + (open ? 'r' : 'g');
+  var s = W.trafficSeries(shift, 3);
+  $('kpiRps').textContent = Math.round((s[0] + s[1] + s[2]) / 3);
+}
+
+function renderGraph() {
+  var svg = $('trafficGraph');
+  clear(svg);
+  if (!shift) return;
+  var ns = 'http://www.w3.org/2000/svg';
+  var series = W.trafficSeries(shift, GRAPH_SECONDS);
+  var max = Math.max(12, Math.max.apply(null, series));
+  var w = 600, h = 64, pad = 4;
+  var pts = series.map(function (v, i) { return (i / (GRAPH_SECONDS - 1) * w).toFixed(1) + ',' + (h - pad - v / max * (h - 2 * pad)).toFixed(1); });
+  [0.5, 1].forEach(function (f) {
+    var g = document.createElementNS(ns, 'line');
+    g.setAttribute('x1', 0); g.setAttribute('x2', w);
+    g.setAttribute('y1', h - pad - f * (h - 2 * pad)); g.setAttribute('y2', h - pad - f * (h - 2 * pad));
+    g.setAttribute('stroke', '#1f2a36'); g.setAttribute('stroke-width', 1);
+    g.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.appendChild(g);
+  });
+  var area = document.createElementNS(ns, 'polygon');
+  area.setAttribute('points', '0,' + h + ' ' + pts.join(' ') + ' ' + w + ',' + h);
+  area.setAttribute('fill', 'rgba(61,220,132,.10)');
+  svg.appendChild(area);
+  var line = document.createElementNS(ns, 'polyline');
+  line.setAttribute('points', pts.join(' '));
+  line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#3ddc84'); line.setAttribute('stroke-width', 2);
+  line.setAttribute('stroke-linejoin', 'round'); line.setAttribute('vector-effect', 'non-scaling-stroke');
+  svg.appendChild(line);
+  $('graphMax').textContent = 'peak ' + Math.max.apply(null, series) + '/s';
+}
+
+function sevOrder(s) { return s === 'high' ? 0 : s === 'medium' ? 1 : 2; }
+
+function renderQueue() {
+  var q = $('alertQueue');
+  clear(q); alertEls = {};
+  if (!shift) return;
+  var live = shift.alerts.filter(isLiveAlert).sort(function (a, b) { return sevOrder(a.severity) - sevOrder(b.severity) || a.spawnedAt - b.spawnedAt; });
+  var closed = shift.alerts.filter(function (a) { return !isLiveAlert(a); }).reverse();
+  if (!live.length && !closed.length) q.appendChild(el('div', 'empty', 'All quiet. Alerts show up here the moment something suspicious starts.'));
+  live.concat(closed).forEach(function (a) {
+    var open = isLiveAlert(a);
+    var b = el('button', 'alert' + (a.id === selected ? ' sel' : '') + (open && a.severity === 'high' ? ' hot' : '') + (open ? '' : ' closed'));
+    b.type = 'button';
+    if (open) b.addEventListener('click', function () { selectAlert(a.id); });
+    else b.disabled = true;
+    var top = el('div', 'alert-top');
+    top.appendChild(el('span', 'sev ' + a.severity, a.severity));
+    top.appendChild(el('span', 'alert-title', W.PLAYBOOK[a.type].title));
+    b.appendChild(top);
+    var stateText = a.status === 'open' ? 'Needs proof' : a.status === 'proved' ? 'Proved: choose a fix' : a.status === 'resolved' ? 'Resolved' : 'Missed';
+    b.appendChild(el('div', 'alert-state ' + (a.status === 'proved' ? 'proved' : a.status === 'missed' ? 'missed' : ''), stateText));
+    if (open) {
+      var tm = el('div', 'timer'); var bar = el('i'); tm.appendChild(bar); b.appendChild(tm);
+      alertEls[a.id] = bar;
+    }
+    q.appendChild(b);
+  });
+  updateTimers();
+}
+
+function updateTimers() {
+  if (!shift) return;
+  Object.keys(alertEls).forEach(function (id) {
+    var a = alertById(id);
+    if (!a) return;
+    var left = Math.max(0, 1 - (shift.elapsed - a.spawnedAt) / LIFETIME_MS);
+    alertEls[id].style.width = (left * 100).toFixed(1) + '%';
+  });
+}
+
+/* the log */
+function logRowText(l) { return W.formatLine(l); }
+
+function makeRow(l, clickable) {
+  var r = el(clickable ? 'button' : 'div', 'lrow', logRowText(l)); /* every line looks the same: reading the status is the skill */
+  if (clickable) { r.type = 'button'; r.addEventListener('click', function () { clickLine(l.id); }); }
+  r.title = logRowText(l);
+  return r;
+}
+
+function buildSnapshotRange(a) {
+  var idxs = a.lineIds.map(function (id) { return shift.lines.findIndex(function (l) { return l.id === id; }); }).filter(function (i) { return i >= 0; });
+  var lo = idxs.length ? Math.min.apply(null, idxs) : shift.lines.length - 1;
+  var hi = idxs.length ? Math.max.apply(null, idxs) : shift.lines.length - 1;
+  snapshotEnd = Math.max(hi, shift.lines.length - 1);
+  snapshotStart = Math.max(0, Math.min(lo - 20, snapshotEnd - SNAPSHOT_LINES + 1));
+}
+
+function renderLog() {
+  var body = $('logBody');
+  clear(body); rowById = {};
+  if (!shift) return;
+  if (paused) { body.appendChild(el('div', 'log-note', 'Paused. The log is hidden until you resume.')); return; }
+  var a = selected ? alertById(selected) : null;
+  if (a && isLiveAlert(a)) {
+    $('logTag').textContent = 'Frozen on ' + a.id;
+    $('logTag').className = 'snap-tag';
+    setFilterEnabled(true);
+    var q = $('logFilter').value.trim().toLowerCase();
+    var frag = document.createDocumentFragment();
+    var end = Math.min(shift.lines.length - 1, Math.max(snapshotEnd, 0));
+    var total = 0, shown = 0;
+    for (var i = snapshotStart; i <= end; i++) {
+      var l = shift.lines[i];
+      total++;
+      if (q && logRowText(l).toLowerCase().indexOf(q) < 0) continue;
+      shown++;
+      var r = makeRow(l, true);
+      rowById[l.id] = r;
+      frag.appendChild(r);
+    }
+    body.appendChild(frag);
+    if (!shown) body.appendChild(el('div', 'log-note', 'No lines match "' + $('logFilter').value.trim() + '". Try a shorter search.'));
+    $('logCount').textContent = q ? shown + ' of ' + total : total + ' lines';
+    applyPicks();
+    body.scrollTop = q ? 0 : body.scrollHeight;
+    return;
+  }
+  setFilterEnabled(false);
+  $('logTag').textContent = 'Live';
+  $('logTag').className = 'log-live-tag';
+  var from = Math.max(0, shift.lines.length - LOG_LIMIT);
+  var f2 = document.createDocumentFragment();
+  for (var j = from; j < shift.lines.length; j++) f2.appendChild(makeRow(shift.lines[j], false));
+  rendered = shift.lines.length;
+  body.appendChild(f2);
+  body.scrollTop = body.scrollHeight;
+}
+
+function setFilterEnabled(on) {
+  var f = $('logFilter');
+  if (f.disabled === !on) return;
+  f.disabled = !on;
+  if (!on) { f.value = ''; $('logCount').textContent = ''; }
+  f.placeholder = on ? 'Filter: a path, a status code, an address…' : 'Select an alert to freeze and filter the log';
+}
+
+function applyPicks() {
+  Object.keys(rowById).forEach(function (id) {
+    var r = rowById[id];
+    r.classList.toggle('picked', picked[id] === 'picked');
+    r.classList.toggle('nope', picked[id] === 'nope');
+  });
+}
+
+/* called when the engine emits lines */
+function syncLog() {
+  if (paused) return;
+  var body = $('logBody');
+  var a = selected ? alertById(selected) : null;
+  if (a && isLiveAlert(a)) {
+    /* a still snapshot: only redraw if this alert's own burst is still arriving */
+    if (a.lineIds.length !== snapshotCount) { snapshotCount = a.lineIds.length; buildSnapshotRange(a); renderLog(); }
+    return;
+  }
+  if (rendered > shift.lines.length) rendered = 0;
+  var stick = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
+  var frag = document.createDocumentFragment();
+  for (var i = rendered; i < shift.lines.length; i++) {
+    var r = makeRow(shift.lines[i], false);
+    r.classList.add('fresh');
+    frag.appendChild(r);
+  }
+  rendered = shift.lines.length;
+  body.appendChild(frag);
+  while (body.childNodes.length > LOG_LIMIT) body.removeChild(body.firstChild);
+  if (stick) body.scrollTop = body.scrollHeight;
+}
+var snapshotCount = 0;
+
+/* the respond panel */
+function renderRespond() {
+  var p = $('respondPanel');
+  clear(p);
+  if (!shift) return;
+  var a = selected ? alertById(selected) : null;
+  if (!a) {
+    p.appendChild(el('div', 'empty', shift.ended ? 'The shift is over.' : 'Select an alert from the queue. The log will freeze on that moment so you can read it.'));
+    return;
+  }
+  var pb = W.PLAYBOOK[a.type];
+  p.appendChild(el('div', 'rp-title', pb.title));
+  p.appendChild(el('div', 'rp-sub', a.id + ' · ' + a.severity + ' severity'));
+  if (a.status === 'open') {
+    p.appendChild(el('div', 'rp-step', 'Step 1 of 2'));
+    p.appendChild(el('div', 'rp-desc', pb.desc));
+    p.appendChild(el('div', 'rp-sub', 'The log is frozen. Use the filter above it to search for this activity (try a page path, a status code, then an address), and click any request from the attacker. Ordinary requests cost points.'));
+    return;
+  }
+  if (a.status === 'missed') { p.appendChild(el('div', 'rp-sub', 'This alert was missed.')); return; }
+  if (a.status === 'proved' || a.status === 'resolved') {
+    var proof = shift.lines.find(function (l) { return l.id === a.proofLineId; });
+    if (proof) {
+      p.appendChild(el('div', 'rp-label', 'The request that shows what they achieved:'));
+      p.appendChild(el('div', 'rp-proof', W.formatLine(proof)));
+    }
+    p.appendChild(el('div', 'rp-step', a.status === 'resolved' ? 'Resolved' : 'Step 2 of 2: choose the fix'));
+    var last = lastChoice[a.id] || {};
+    var tried = last.tried || [];
+    var ordered = (a.optionIds || pb.options.map(function (o) { return o.id; })).map(function (id) {
+      return pb.options.filter(function (o) { return o.id === id; })[0];
+    });
+    ordered.forEach(function (o) {
+      var b = el('button', 'opt' + (a.status === 'resolved' && last.optionId === o.id ? ' ok' : tried.indexOf(o.id) >= 0 ? ' no' : ''), o.label);
+      b.type = 'button';
+      b.disabled = a.status === 'resolved' || tried.indexOf(o.id) >= 0;
+      b.addEventListener('click', function () { chooseOption(o.id); });
+      p.appendChild(b);
+      if (a.status === 'resolved') p.appendChild(el('div', last.optionId === o.id ? 'why ok' : 'why' + (tried.indexOf(o.id) >= 0 ? ' no' : ''), o.why));
+      else if (tried.indexOf(o.id) >= 0) p.appendChild(el('div', 'why no', o.why));
+    });
+  }
+}
+
+/* ───── summary ───── */
+function renderSummary() {
+  var s = W.summary(shift);
+  var box = $('summaryPanel');
+  clear(box);
+  var sheet = el('div', 'sheet');
+  sheet.appendChild(el('h2', '', 'Shift over'));
+  var head = el('div', 'sum-head');
+  head.style.marginTop = '14px';
+  head.appendChild(el('div', 'grade ' + (s.grade === 'A' || s.grade === 'B' ? '' : s.grade === 'C' || s.grade === 'D' ? 'mid' : 'low'), s.grade));
+  var stats = el('div', 'sum-stats');
+  [['Score', fmtNum(s.score)], ['Accuracy', Math.round(s.accuracy * 100) + '%'],
+   ['Avg response', s.rightFixes ? (s.avgResponseMs / 1000).toFixed(1) + ' s' : 'n/a'],
+   ['Fixed', s.rightFixes + ' of ' + s.total]].forEach(function (kv) {
+    var d = el('div'); d.appendChild(el('div', 'lbl', kv[0])); d.appendChild(el('b', '', kv[1])); stats.appendChild(d);
+  });
+  head.appendChild(stats);
+  sheet.appendChild(head);
+  var rows = el('div', 'sum-rows');
+  s.items.forEach(function (it) {
+    var missed = it.outcome === 'missed';
+    var row = el('div', 'sum-row' + (missed ? ' missed' : it.wrongTries ? ' wrongs' : ''));
+    var t = el('div', 't');
+    t.appendChild(el('span', '', it.alertId + ' · ' + W.PLAYBOOK[it.type].title));
+    t.appendChild(el('span', 'res', missed ? 'Missed' : it.wrongTries ? 'Fixed after ' + it.wrongTries + ' wrong ' + (it.wrongTries === 1 ? 'try' : 'tries') : 'Fixed first time'));
+    row.appendChild(t);
+    if (missed || it.wrongTries) {
+      row.appendChild(el('div', 'd', 'Correct fix: ' + it.fix));
+      if (it.proofLine) { row.appendChild(el('div', 'd', 'The line that proved it:')); row.appendChild(el('code', '', it.proofLine)); }
+    }
+    rows.appendChild(row);
+  });
+  sheet.appendChild(rows);
+  var act = el('div', 'sheet-actions');
+  var nb = el('button', 'wall-btn primary', 'New shift'); nb.type = 'button'; nb.addEventListener('click', startShift);
+  var cb = el('button', 'wall-btn primary', 'Close'); cb.type = 'button'; cb.addEventListener('click', function () { window.close(); });
+  act.appendChild(nb); act.appendChild(cb);
+  sheet.appendChild(act);
+  box.appendChild(sheet);
+  box.classList.add('show');
+  setBrief('Shift over. Here is how it went.', '', true);
+}
+
+/* first paint, before a shift exists */
+setBrief(DEFAULT_BRIEF, '', true);
+</script>
+</body>
+</html>

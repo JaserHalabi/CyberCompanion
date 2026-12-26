@@ -4,13 +4,13 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const FILE = path.join(__dirname, '..', 'incident-lab.html');
+const FILE = path.join(__dirname, '..', 'src', 'labs', 'incident', 'incident-lab.html');
 const read = () => fs.readFileSync(FILE, 'utf8');
 const inlineScripts = (html) => [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
 
 test('incident-lab.html exists, links the shell and loads the case file', () => {
   const html = read();
-  assert.match(html, /<link[^>]+href="lab-shell\.css"/);
+  assert.match(html, /<link[^>]+href="\.\.\/shared\/lab-shell\.css"/);
   assert.match(html, /<script[^>]+src="lab-incident\.js"/);
   assert.match(html, /<title>Incident Investigation Challenge — CyberCompanion<\/title>/);
   assert.match(html, /Incident Investigation Challenge/);

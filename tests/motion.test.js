@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const CCMotion = require('../motion.js');
+const CCMotion = require('../src/app/motion.js');
 
 // Minimal DOM stub: just enough surface for CCMotion.
 function fakeEl(tag) {

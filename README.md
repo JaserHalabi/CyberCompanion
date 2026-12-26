@@ -54,6 +54,28 @@ Created by **Jaser Halabi**
 - **Backend**: Node.js (Electron main process)
 - **Packaging**: electron-builder
 
+## 📁 Project Structure
+
+```
+CyberCompanion/
+├── src/
+│   ├── main/          Electron main process and preload bridge
+│   ├── app/           Main window: UI, modules, styles, tutorials
+│   └── labs/          Practice labs, one folder per topic
+│       ├── shared/    Styles used by every lab
+│       ├── burp/      Interception, price, cookie and header labs
+│       ├── sqli/      SQL injection labs
+│       ├── xss/       Cross-site scripting labs
+│       ├── misconfig/ Security misconfiguration labs
+│       ├── incident/  Incident investigation
+│       ├── soc-wall/  SOC Wall
+│       └── phishing/  Phishing Inbox
+├── assets/            Fonts and app icon
+├── docs/screenshots/  README images
+├── scripts/           CSS check and Windows build script
+└── tests/             Automated tests
+```
+
 ## 🚀 Getting Started
 
 ### Prerequisites

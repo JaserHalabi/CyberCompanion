@@ -3,11 +3,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const H = require('../home.js');
+const H = require('../src/app/home.js');
 
 // Pull the MODULES literal out of renderer.js (it needs a DOM to load whole).
 function loadModules() {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'renderer.js'), 'utf8');
   const start = src.indexOf('const MODULES = [');
   const m = /\r?\n\];/.exec(src.slice(start));
   assert.ok(start >= 0 && m, 'MODULES literal found');
@@ -53,7 +53,7 @@ test('trackGroups ignores unknown tracks and bad input', () => {
 });
 
 test('renderer wires the advanced sidebar label and home heading', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'renderer.js'), 'utf8');
   assert.match(src, /TRACK_LABELS\s*=\s*\{[^}]*advanced:\s*'advanced'/);
   assert.match(src, /groupHtml\('advanced',\s*'advanced'\)/);
 });
@@ -68,7 +68,7 @@ test('incident module has the required shape and names the lab', () => {
 });
 
 test('renderer: defensive modules (incident) get "Open the module" via an explicit rule', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'renderer.js'), 'utf8');
   assert.match(src, /DEFENSIVE_MODULE_IDS\s*=\s*new Set\(\[[^\]]*'incident'/);
   assert.match(src, /src\.track === 'blue' \|\| DEFENSIVE_MODULE_IDS\.has\(src\.id\)/);
 });

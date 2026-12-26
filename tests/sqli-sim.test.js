@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
-const rendererSrc = fs.readFileSync(path.join(root, 'renderer.js'), 'utf8');
+const rendererSrc = fs.readFileSync(path.join(root, 'src', 'app', 'renderer.js'), 'utf8');
 
 // classifySqliAttempt is DOM-free, so it can be extracted and run in isolation
 // the same way tests/tutorials.test.js extracts the terminal-simulator handlers.

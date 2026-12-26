@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const FILE = path.join(__dirname, '..', 'phishing-lab.html');
+const FILE = path.join(__dirname, '..', 'src', 'labs', 'phishing', 'phishing-lab.html');
 const read = () => fs.readFileSync(FILE, 'utf8');
 const inlineScripts = (html) => [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
 const styles = (html) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');
@@ -17,7 +17,7 @@ function functionChunks(js) {
 
 test('phishing-lab.html links the shell and loads the engine', () => {
   const html = read();
-  assert.match(html, /<link[^>]+href="lab-shell\.css"/);
+  assert.match(html, /<link[^>]+href="\.\.\/shared\/lab-shell\.css"/);
   assert.match(html, /<script[^>]+src="phishing\.js"/);
   assert.match(html, /<title>Phishing Inbox Challenge — CyberCompanion<\/title>/);
 });

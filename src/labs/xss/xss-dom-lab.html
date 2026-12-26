@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOM-based XSS Lab - CyberCompanion</title>
+<link rel="stylesheet" href="../shared/lab-shell.css">
+<link rel="stylesheet" href="lab-xss.css">
+<style>
+.br-omnibox:focus-within { background: #fff; box-shadow: 0 0 0 2px #1a73e8; }
+
+/* ─── Wishly (gifts.wishly.local) ─── */
+.wl { min-height: 100%; display: flex; flex-direction: column; background: #f6f4fb; color: #1d1830; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; }
+.wl a { color: inherit; text-decoration: none; }
+.wl-head { display: flex; align-items: center; gap: 22px; padding: 14px 28px; background: #fff; border-bottom: 1px solid #e7e3f1; }
+.wl-logo { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 700; color: #5b35b5; }
+.wl-logo svg { width: 22px; height: 22px; }
+.wl-nav { display: flex; gap: 18px; font-size: 13.5px; color: #4a4361; white-space: nowrap; overflow: hidden; }
+.wl-av { margin-left: auto; width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: #e4dbfa; color: #5b35b5; font-weight: 700; font-size: 13px; }
+.wl-main { flex: 1; max-width: 820px; width: 100%; margin: 0 auto; padding: 28px 28px 34px; }
+.wl-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.wl-hero h1 { font-size: 26px; font-weight: 700; letter-spacing: -.3px; overflow-wrap: anywhere; min-width: 0; }
+.wl-hero p { margin-top: 4px; color: #5a536e; }
+.wl-share { flex-shrink: 0; padding: 9px 16px; border: 0; border-radius: 20px; background: #5b35b5; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.wl-share:hover { background: #4a2a99; }
+.wl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.wl-card { background: #fff; border: 1px solid #e7e3f1; border-radius: 10px; overflow: hidden; }
+.wl-card .img { display: grid; place-items: center; height: 110px; background: #efeaf9; }
+.wl-card .img svg { height: 70px; }
+.wl-card .txt { padding: 10px 12px 12px; }
+.wl-card .name { font-weight: 600; line-height: 1.35; }
+.wl-card .price { margin-top: 4px; color: #4a4361; }
+.wl-card .claimed { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 10px; background: #e3f4ea; color: #1c6b3c; font-size: 12px; }
+.wl-tip { margin-top: 22px; padding: 12px 14px; border: 1px dashed #c9bdea; border-radius: 8px; color: #4a4361; line-height: 1.5; }
+.wl-tip code { font: 12.5px Consolas, 'JetBrains Mono', monospace; color: #1d1830; }
+.wl-foot { padding: 16px 28px; border-top: 1px solid #e7e3f1; background: #fff; font-size: 12.5px; color: #5a536e; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+</style>
+</head>
+<body>
+<div class="lab-layout">
+  <div class="lab-col">
+    <div class="browser">
+      <div class="br-tabs">
+        <div class="br-tab active"><span class="br-favicon" style="background:#5b35b5">W</span><span class="br-tab-title">My wishlist | Wishly</span><span class="br-tab-x">&times;</span></div>
+        <div class="br-newtab">+</div>
+      </div>
+      <div class="br-toolbar">
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8H3m4-4L3 8l4 4"/></svg></span>
+        <span class="br-btn dim"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v3h-3"/></svg></span>
+        <div class="br-omnibox">
+          <span class="br-sec warn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.5v3.2M8 11.4v.1"/></svg>Not secure</span>
+          <span class="br-sep"></span>
+          <input class="br-url-input" id="urlInput" spellcheck="false" autocomplete="off" aria-label="Address bar" oninput="onUrlInput()" onkeydown="if(event.key==='Enter'){navigate();this.blur();}">
+        </div>
+        <span class="br-btn"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.5" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="12.5" r="1.3"/></svg></span>
+      </div>
+      <div class="br-viewport">
+        <div class="target-body">
+          <div class="wl">
+            <header class="wl-head">
+              <a href="#" class="wl-logo"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2" fill="#5b35b5"/><rect x="2" y="6" width="20" height="4" rx="1.5" fill="#7a5ad1"/><path d="M12 6v15" stroke="#f6f4fb" stroke-width="2"/><path d="M12 6c-2-4-6-3-5 0zm0 0c2-4 6-3 5 0z" fill="none" stroke="#5b35b5" stroke-width="1.6"/></svg>Wishly</a>
+              <nav class="wl-nav"><a href="#">My lists</a><a href="#">Friends</a><a href="#">Ideas</a></nav>
+              <span class="wl-av" id="avatar">S</span>
+            </header>
+            <main class="wl-main">
+              <div class="wl-hero">
+                <div><h1 id="greeting"></h1><p>Your birthday list &middot; 4 items &middot; shared with 6 friends</p></div>
+                <button class="wl-share">Share list</button>
+              </div>
+              <div class="wl-grid">
+                <div class="wl-card"><div class="img"><svg viewBox="0 0 80 70"><path d="M22 20h30l-4 40H26z" fill="#3c2f2a"/><path d="M52 28c10 0 10 16 0 16" fill="none" stroke="#3c2f2a" stroke-width="4"/><path d="M30 8c-3 4 3 6 0 10M40 8c-3 4 3 6 0 10" stroke="#a89bc9" stroke-width="2" fill="none"/></svg></div><div class="txt"><div class="name">Pour-over coffee set</div><div class="price">$42.00</div></div></div>
+                <div class="wl-card"><div class="img"><svg viewBox="0 0 80 70"><path d="M16 48c0-22 48-22 48 0z" fill="#2f6b4f"/><rect x="14" y="46" width="52" height="12" rx="3" fill="#24563f"/><circle cx="40" cy="22" r="5" fill="#2f6b4f"/></svg></div><div class="txt"><div class="name">Wool beanie, forest green</div><div class="price">$28.00</div><span class="claimed">Claimed by a friend</span></div></div>
+                <div class="wl-card"><div class="img"><svg viewBox="0 0 80 70"><rect x="24" y="10" width="34" height="50" rx="2" fill="#7a4b2a"/><rect x="28" y="10" width="4" height="50" fill="#5e3920"/><rect x="36" y="22" width="16" height="3" fill="#e9d6b8"/></svg></div><div class="txt"><div class="name">Hardback novel, signed copy</div><div class="price">$19.00</div></div></div>
+                <div class="wl-card"><div class="img"><svg viewBox="0 0 80 70"><rect x="20" y="16" width="40" height="40" rx="10" fill="#2b2b33"/><circle cx="40" cy="36" r="11" fill="#4b4b57"/><circle cx="40" cy="36" r="4" fill="#2b2b33"/></svg></div><div class="txt"><div class="name">Portable Bluetooth speaker</div><div class="price">$59.00</div></div></div>
+              </div>
+              <div class="wl-tip">Tip: friends see your name at the top. Wishly reads it from the end of the link, for example <code>/list#Sam</code>.</div>
+            </main>
+            <footer class="wl-foot"><span>&copy; 2026 Wishly</span><span>Help</span><span>Privacy</span><span>Terms</span></footer>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="devtools" id="devtools">
+      <button class="dt-head" onclick="DevTools.toggle()"><span class="dt-tab on">Elements</span><span class="dt-tab">Console</span><span class="dt-tab">Sources</span><span class="dt-tab">Network</span><span class="dt-path" id="dtPath"></span><span class="dt-chev" id="dtChev"></span></button>
+      <div class="dt-body" id="dtBody"></div>
+    </div>
+  </div>
+
+  <aside class="tutorial-panel">
+    <div class="tut-header">
+      <div class="tut-kicker">XSS Lab 3 of 3</div>
+      <h2>DOM-based XSS from the URL</h2>
+      <p>Wishly's own JavaScript reads your name from the part of the link after <code>#</code> and writes it into the page with <code>innerHTML</code>. The server is never involved.</p>
+    </div>
+    <div class="tut-progress">
+      <div class="progress-label"><span id="progressLabel">Step 0 / 3</span><span id="progressPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="tut-steps" id="stepsContainer"></div>
+    <details class="tut-hint" id="hintBox"><summary>Hint</summary><span id="hintText"></span></details>
+    <div class="tut-success" id="successBanner">
+      <h3>Lab solved</h3>
+      <p>The source (<code>location.hash</code>) flowed straight into a dangerous sink (<code>innerHTML</code>). Using <code>textContent</code> instead would show your input as plain text. Because the fragment is never sent to the server, server-side filters and logs never see this attack.</p>
+    </div>
+    <div class="tut-footer"><button class="btn-reset" onclick="resetLab()">Restart lab</button></div>
+  </aside>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="lab-xss.js"></script>
+<script>
+'use strict';
+var esc=XssLab.esc;
+var HOST='gifts.wishly.local';
+var BASE=HOST+'/list';
+XssLab.env.host=HOST;
+XssLab.env.cookie='wishly_sid=e04b7a913c6d28f5';
+var hash='Sam';
+
+function decodeHash(h){try{return decodeURIComponent(h);}catch(e){return h;}}
+
+/* What Elements shows: the app's sink line and the DOM it produced. The serialisation
+   comes from the browser's own parser, so it looks exactly like DevTools would. */
+function elementsView(h){
+  var name=decodeHash(h)||'friend';
+  var tpl=document.createElement('template');
+  tpl.innerHTML='Welcome back, '+name+'!';
+  var inner=tpl.innerHTML;
+  return {inner:inner,src:[
+    '<!-- Request sent to the server: GET /list HTTP/1.1  (the #fragment never leaves the browser) -->',
+    '<!-- /static/app.js:12 -->',
+    '<!--   const name = decodeURIComponent(location.hash.slice(1)) || \'friend\'; -->',
+    '<!--   document.getElementById(\'greeting\').innerHTML = \'Welcome back, \' + name + \'!\'; -->',
+    '<main class="wl-main">',
+    '  <div class="wl-hero">',
+    '    <div>',
+    '      <h1 id="greeting">'+inner+'</h1>',
+    '      <p>Your birthday list · 4 items · shared with 6 friends</p>',
+    '    </div>',
+    '    <button class="wl-share">Share list</button>',
+    '  </div>',
+    '  <div class="wl-grid">…</div>',
+    '</main>'].join('\n')};
+}
+
+function showElements(h,preview){
+  var v=elementsView(h);
+  DevTools.show({tab:'Elements',path:'h1#greeting',src:v.src,needles:[[v.inner.slice('Welcome back, '.length,-1),'']],preview:preview});
+}
+
+/* The vulnerable app code, run on load and on every hashchange */
+function renderGreeting(){
+  var name=decodeHash(hash)||'friend';
+  XssLab.env.url='http://'+BASE+'#'+hash;
+  var stats=XssLab.inject(document.getElementById('greeting'),'Welcome back, '+name+'!','innerHTML');
+  document.getElementById('avatar').textContent=(name.replace(/<[^>]*>/g,'').trim().charAt(0)||'?').toUpperCase();
+  return stats;
+}
+
+function hashFromUrl(v){
+  var i=v.indexOf('#');
+  return i<0?'':v.slice(i+1);
+}
+
+function onUrlInput(){showElements(hashFromUrl(document.getElementById('urlInput').value),true);}
+
+function navigate(){
+  var input=document.getElementById('urlInput');
+  hash=hashFromUrl(input.value);
+  input.value=BASE+(hash?'#'+hash:'');
+  var stats=renderGreeting();
+  showElements(hash,false);
+  var name=decodeHash(hash);
+  if(name&&name!=='Sam'&&!stats.elements)F.renamed=true;
+  if(stats.scripts)F.inert=true;
+  setTimeout(checkStep,100);
+}
+
+var STEPS=[
+  {title:'Change the name in the link',
+   desc:'Click the address bar, replace <code>Sam</code> after the <code>#</code> with your own name and press Enter. The greeting changes without the page reloading.',
+   code:'gifts.wishly.local/list#Alex',
+   action:'Edit the end of the URL and press Enter.',
+   why:'The Elements panel shows the line of <code>app.js</code> that copies <code>location.hash</code> into the heading with <code>innerHTML</code>. The first comment shows what reached the server: just <code>/list</code>.',
+   hint:'Click the address bar, delete Sam at the end and type another name after the #.',
+   check:function(){return F.renamed;}},
+  {title:'Try a script tag',
+   desc:'Put a script tag after the <code>#</code>. Look at the page and at Elements.',
+   code:'gifts.wishly.local/list#<script>alert(1)<\/script>',
+   action:'Replace the name with the payload and press Enter.',
+   why:'Nothing pops up, yet Elements shows the <code>&lt;script&gt;</code> is in the heading. Browsers never run scripts inserted through <code>innerHTML</code>. That does not make the page safe.',
+   hint:'Everything after the # becomes the name. Type #<script>alert(1)<\/script> at the end of the URL.',
+   check:function(){return F.inert;}},
+  {title:'Use an event handler instead',
+   desc:'Event handler attributes do run when inserted with <code>innerHTML</code>. A broken image fires <code>onerror</code> as soon as it is added.',
+   code:'gifts.wishly.local/list#<img src=x onerror=alert(document.domain)>',
+   action:'Put the payload after the # and press Enter.',
+   why:'Anyone who opens this link runs your code on Wishly\'s domain. Attackers send such links in messages, often shortened so the payload is hidden.',
+   hint:'Replace everything after the # with <img src=x onerror=alert(document.domain)>.',
+   check:function(){return F.fired;}}
+];
+
+var F={renamed:false,inert:false,fired:false};
+var currentStep=0;
+
+XssLab.onRun(function(code,calls){
+  if(calls.length)F.fired=true;
+  setTimeout(checkStep,100);
+});
+
+function renderSteps(){
+  var c=document.getElementById('stepsContainer');
+  c.innerHTML='';
+  STEPS.forEach(function(s,idx){
+    var div=document.createElement('div');
+    div.className='tut-step '+(idx===currentStep?'active':idx<currentStep?'done':'locked');
+    div.innerHTML='<div class="step-num">'+(idx<currentStep?'✓':(idx+1))+'</div>'
+      +'<div class="step-title">'+s.title+'</div>'
+      +'<div class="step-desc">'+s.desc+'</div>'
+      +(s.code?'<div class="step-code">'+esc(s.code)+'</div>':'')
+      +'<div class="step-action">'+s.action+'</div>'
+      +'<div class="step-why">'+s.why+'</div>';
+    c.appendChild(div);
+    if(idx===currentStep)setTimeout(function(d){d.scrollIntoView({behavior:'smooth',block:'nearest'});},100,div);
+  });
+  var pct=Math.round((currentStep/STEPS.length)*100);
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent='Step '+currentStep+' / '+STEPS.length;
+  document.getElementById('progressPct').textContent=pct+'%';
+  var hintBox=document.getElementById('hintBox');
+  hintBox.open=false;
+  if(currentStep<STEPS.length){document.getElementById('hintText').textContent=STEPS[currentStep].hint;hintBox.classList.add('show');}
+  else hintBox.classList.remove('show');
+  var omni=document.querySelector('.br-omnibox');
+  omni.classList.toggle('tut-pulse',currentStep<STEPS.length);
+}
+
+function checkStep(){
+  if(currentStep>=STEPS.length||!STEPS[currentStep].check())return;
+  currentStep++;
+  renderSteps();
+  if(currentStep>=STEPS.length){
+    document.getElementById('successBanner').classList.add('show');
+    toast('Lab solved.','success');
+  }
+}
+
+function resetLab(){
+  currentStep=0;
+  Object.keys(F).forEach(function(k){F[k]=false;});
+  hash='Sam';
+  document.getElementById('urlInput').value=BASE+'#Sam';
+  renderGreeting();
+  showElements(hash,false);
+  document.getElementById('successBanner').classList.remove('show');
+  renderSteps();
+  toast('Lab restarted.','info');
+}
+
+function toast(msg,type){
+  var el=document.createElement('div');
+  el.className='toast '+(type||'info');
+  el.textContent=msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(function(){el.remove();},3500);
+}
+
+document.getElementById('urlInput').value=BASE+'#Sam';
+renderGreeting();
+showElements(hash,false);
+setInterval(checkStep,700);
+renderSteps();
+</script>
+</body>
+</html>

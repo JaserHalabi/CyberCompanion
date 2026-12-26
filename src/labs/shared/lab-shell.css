@@ -1,0 +1,184 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   Burp module labs — shared shell
+   Three columns: the target site inside Burp's Chromium browser, a Burp Suite
+   Community Edition window (light theme, Proxy › Intercept), and the lab guide.
+   Each lab file only adds the styles for its own target site.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('../../../assets/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 700; font-display: swap; src: url('../../../assets/fonts/jetbrains-mono-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-display: swap; src: url('../../../assets/fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 500; font-display: swap; src: url('../../../assets/fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 600; font-display: swap; src: url('../../../assets/fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2'); }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { background: #202124; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 13px; color: #1f1f1f; }
+button { font: inherit; }
+
+.lab-layout { display: flex; height: 100vh; overflow: hidden; }
+
+/* Labs without Burp stack the browser over a docked tool panel in one column */
+.lab-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lab-col .browser { min-height: 0; }
+
+/* ─── Browser (Burp's embedded Chromium) ─────────────────────────────────────── */
+.browser { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; }
+.br-tabs { display: flex; align-items: flex-end; gap: 2px; height: 36px; padding: 0 8px; background: #dee1e6; flex-shrink: 0; user-select: none; }
+.br-tab { position: relative; display: flex; align-items: center; gap: 8px; width: 220px; min-width: 0; height: 30px; padding: 0 10px 0 12px; border-radius: 8px 8px 0 0; font-size: 12px; color: #3c4043; }
+.br-tab.active { background: #fff; }
+.br-tab-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-tab-x { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; color: #5f6368; font-size: 13px; line-height: 1; }
+.br-favicon { width: 16px; height: 16px; flex-shrink: 0; border-radius: 3px; display: grid; place-items: center; font: 700 10px/1 'Segoe UI', sans-serif; color: #fff; }
+.br-newtab { width: 28px; height: 28px; margin-bottom: 2px; display: grid; place-items: center; color: #5f6368; font-size: 18px; }
+.br-toolbar { display: flex; align-items: center; gap: 4px; height: 38px; padding: 0 8px; border-bottom: 1px solid #dadce0; flex-shrink: 0; }
+.br-btn { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #5f6368; }
+.br-btn svg { width: 16px; height: 16px; }
+.br-btn.dim { color: #bdc1c6; }
+.br-omnibox { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; margin: 0 4px; border-radius: 14px; background: #f1f3f4; font-size: 13px; color: #202124; }
+.br-omnibox .br-sec { display: flex; align-items: center; gap: 4px; color: #5f6368; font-size: 12px; white-space: nowrap; }
+.br-omnibox .br-sec.warn { color: #c5221f; }
+.br-omnibox .br-sec svg { width: 14px; height: 14px; }
+.br-omnibox .br-sep { width: 1px; height: 14px; background: #c4c7c5; }
+.target-url { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-viewport { position: relative; flex: 1; min-height: 0; }
+.target-body { position: absolute; inset: 0; overflow-y: auto; }
+
+/* Loading state while Burp holds the request: tab spinner, reload → stop, status bubble */
+.br-spinner { display: none; width: 14px; height: 14px; border: 2px solid #c6dafc; border-top-color: #1a73e8; border-radius: 50%; animation: br-spin .8s linear infinite; }
+.browser:has(.proxy-badge.intercepting) .br-spinner { display: block; }
+.browser:has(.proxy-badge.intercepting) .br-favicon { display: none; }
+.br-stop { display: none; }
+.browser:has(.proxy-badge.intercepting) .br-stop { display: block; }
+.browser:has(.proxy-badge.intercepting) .br-reload { display: none; }
+@keyframes br-spin { to { transform: rotate(360deg); } }
+.proxy-badge { display: none; position: absolute; left: 0; bottom: 0; z-index: 50; max-width: 70%; padding: 3px 8px; background: #f1f3f4; border: 1px solid #dadce0; border-left: 0; border-bottom: 0; border-top-right-radius: 4px; font-size: 12px; color: #3c4043; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proxy-badge.intercepting { display: block; }
+
+/* ─── Burp Suite window ──────────────────────────────────────────────────────── */
+.burp { width: clamp(420px, 37vw, 540px); flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; background: #fff; border-left: 1px solid #b9b9b9; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; color: #1a1a1a; user-select: none; }
+.bp-menubar { display: flex; align-items: center; height: 24px; padding: 0 4px; background: #f3f3f3; border-bottom: 1px solid #e1e1e1; flex-shrink: 0; white-space: nowrap; overflow: hidden; }
+.bp-menubar span { padding: 0 8px; }
+.bp-menubar .bp-title { margin-left: auto; color: #6b6b6b; overflow: hidden; text-overflow: ellipsis; }
+.bp-tabs { display: flex; height: 30px; background: #f3f3f3; border-bottom: 1px solid #d4d4d4; flex-shrink: 0; overflow: hidden; }
+.burp-tab { display: flex; align-items: center; padding: 0 11px; white-space: nowrap; color: #333; cursor: default; border-bottom: 2px solid transparent; }
+.burp-tab:hover { background: #e8e8e8; }
+.burp-tab.active { color: #000; font-weight: 600; background: #fff; border-bottom-color: #ff6633; }
+.bp-subtabs { display: flex; height: 28px; padding-left: 4px; border-bottom: 1px solid #d4d4d4; flex-shrink: 0; overflow: hidden; }
+.bp-subtabs span { display: flex; align-items: center; padding: 0 10px; white-space: nowrap; color: #444; border-bottom: 2px solid transparent; }
+.bp-subtabs span.active { color: #000; border-bottom-color: #ff6633; }
+.burp-intercept-bar { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-bottom: 1px solid #e1e1e1; flex-shrink: 0; }
+.burp-action-btn { height: 24px; padding: 0 10px; border: 1px solid #c4c4c4; border-radius: 3px; background: #fff; color: #1a1a1a; font-size: 12px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.burp-action-btn:hover:not(:disabled) { background: #f0f0f0; }
+.burp-action-btn:disabled { color: #a8a8a8; border-color: #dcdcdc; cursor: default; }
+.burp-action-btn .caret { font-size: 8px; color: inherit; opacity: .7; }
+.btn-intercept-on { background: #c2410c; border-color: #a8380a; color: #fff; }
+.btn-intercept-on:hover:not(:disabled) { background: #a8380a; }
+.btn-intercept-off { background: #fff; }
+.burp-action-btn.btn-icon { width: 24px; padding: 0; justify-content: center; }
+.bp-spacer { flex: 1; }
+.bp-reqinfo { display: none; padding: 5px 10px; border-bottom: 1px solid #e1e1e1; color: #333; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.burp:has(#btnForward:not(:disabled)) .bp-reqinfo { display: block; }
+.bp-pane { display: flex; flex-direction: column; min-height: 0; }
+.bp-pane.req { flex: 1; }
+.bp-pane.res { height: 34%; min-height: 150px; border-top: 6px solid #f3f3f3; }
+.bp-pane-head { display: flex; align-items: center; gap: 2px; height: 28px; padding: 0 8px; border-bottom: 1px solid #e6e6e6; flex-shrink: 0; }
+.bp-pane-head b { font-weight: 600; margin-right: 10px; }
+.bp-pane-head .seg { padding: 2px 8px; border-radius: 3px; color: #555; }
+.bp-pane-head .seg.on { background: #e9e9e9; color: #000; }
+.bp-pane-head .note { margin-left: auto; color: #8a8a8a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Message editor: gutter + highlighted backdrop + transparent textarea on top */
+.msg-editor { flex: 1; min-height: 0; display: flex; font: 12px/18px 'JetBrains Mono', Consolas, monospace; font-variant-ligatures: none; user-select: text; }
+.gutter { flex-shrink: 0; width: 38px; padding: 6px 8px 6px 0; overflow: hidden; background: #fafafa; border-right: 1px solid #ececec; color: #a0a0a0; text-align: right; white-space: pre; }
+.code-wrap { position: relative; flex: 1; min-width: 0; }
+.code-hl, .burp-editor { position: absolute; inset: 0; margin: 0; padding: 6px 10px; border: 0; font: inherit; white-space: pre; tab-size: 4; overflow: auto; }
+.code-hl { overflow: hidden; color: #1a1a1a; pointer-events: none; }
+.burp-editor { resize: none; outline: none; background: transparent; color: transparent; caret-color: #000; }
+.burp-editor::placeholder { color: #707070; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; line-height: 19px; }
+.burp-editor::selection { background: rgba(255, 102, 51, .22); color: transparent; }
+.response-body { flex: 1; min-height: 0; display: flex; overflow: auto; font: 12px/18px 'JetBrains Mono', Consolas, monospace; font-variant-ligatures: none; user-select: text; }
+.response-body .gutter { min-height: 100%; height: max-content; overflow: visible; }
+.response-body pre { flex: 1; padding: 6px 10px; font: inherit; white-space: pre; }
+.response-body .rv-empty { padding: 10px 12px; font-family: 'Segoe UI', system-ui, sans-serif; color: #707070; }
+/* Burp's light-theme message colours */
+.hl-m { color: #000; font-weight: 700; }
+.hl-v { color: #6b6b6b; }
+.hl-hn { color: #0a3d91; }
+.hl-pn { color: #c0392b; }
+.hl-pv { color: #0b5fa5; }
+.hl-st { color: #000; font-weight: 700; }
+
+.burp-status { display: flex; align-items: center; gap: 7px; height: 24px; padding: 0 10px; background: #f3f3f3; border-top: 1px solid #d4d4d4; color: #444; flex-shrink: 0; white-space: nowrap; overflow: hidden; }
+.burp-status .mem { margin-left: auto; color: #5f5f5f; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #8a8a8a; }
+.status-dot.green { background: #3c9a5f; }
+.status-dot.amber { background: #ff6633; }
+.status-dot.red { background: #9a9a9a; }
+
+/* ─── Lab guide (CyberCompanion's own UI) ────────────────────────────────────── */
+.tutorial-panel { width: 292px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; background: #0e1311; border-left: 1px solid #000; color: #e6e9e4; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; }
+.tut-header { padding: 16px 18px 14px; border-bottom: 1px solid #1f2925; flex-shrink: 0; }
+.tut-kicker { font: 500 11px/1 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #87928b; margin-bottom: 8px; }
+.tut-header h2 { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.tut-header p { margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: #a6b0a9; }
+.tut-progress { padding: 10px 18px 12px; border-bottom: 1px solid #1f2925; flex-shrink: 0; }
+.progress-label { display: flex; justify-content: space-between; margin-bottom: 6px; font: 11px/1 'JetBrains Mono', monospace; color: #87928b; }
+.progress-track { height: 3px; background: #1f2925; }
+.progress-fill { height: 100%; background: #5fd68c; transition: width .3s ease; }
+.tut-steps { flex: 1; overflow-y: auto; padding: 6px 0; }
+.tut-step { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; padding: 9px 18px; color: #87928b; }
+.tut-step > :not(.step-num) { grid-column: 2; }
+.step-num { grid-row: 1 / span 4; font: 500 11px/18px 'JetBrains Mono', monospace; color: #5b6660; }
+.step-title { font-size: 13px; line-height: 18px; font-weight: 500; }
+.step-desc, .step-action, .step-code { display: none; }
+.tut-step.done .step-num { color: #5fd68c; }
+.tut-step.skipped .step-num { color: #87928b; }
+.tut-step.skipped .step-title { color: #87928b; }
+.step-skip-tag { margin-left: 6px; padding: 1px 6px; border: 1px solid #3a4540; border-radius: 3px; font: 600 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #87928b; }
+.tut-step.skipped .step-found { border-color: #3a4540; background: rgba(255, 255, 255, .03); }
+.tut-step.skipped .step-found-label { color: #87928b; }
+.tut-step.done .step-title { color: #87928b; }
+.tut-step.active { background: #141b18; box-shadow: inset 2px 0 0 #5fd68c; color: #e6e9e4; }
+.tut-step.active .step-num { color: #5fd68c; }
+.tut-step.active .step-title { font-weight: 600; }
+.tut-step.active .step-desc { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.55; color: #c3cbc5; }
+.tut-step.active .step-desc code, .tut-success code { font: 11.5px 'JetBrains Mono', monospace; color: #e6e9e4; }
+.tut-step.active .step-code { display: block; margin-top: 8px; padding: 7px 9px; background: #07090a; border: 1px solid #1f2925; font: 11.5px/1.5 'JetBrains Mono', monospace; color: #e6e9e4; white-space: pre-wrap; word-break: break-all; }
+.tut-step.active .step-action { display: block; margin-top: 8px; font-size: 12px; line-height: 1.45; color: #5fd68c; }
+.tut-step.active .step-action::before { content: '→ '; }
+.step-why { display: none; }
+.tut-step.active .step-why { display: block; margin-top: 8px; padding-left: 9px; border-left: 2px solid #26302b; font-size: 12px; line-height: 1.55; color: #a6b0a9; }
+.tut-step.active .step-why code { font: 11.5px 'JetBrains Mono', monospace; color: #e6e9e4; }
+.tut-hint { display: none; margin: 0 18px 12px; border-top: 1px solid #1f2925; padding-top: 10px; font-size: 12.5px; line-height: 1.5; color: #c3cbc5; flex-shrink: 0; }
+.tut-hint.show { display: block; }
+.tut-hint summary { cursor: pointer; list-style: none; font: 500 11px/1 'JetBrains Mono', monospace; color: #87928b; }
+.tut-hint summary::-webkit-details-marker { display: none; }
+.tut-hint summary::before { content: '+ '; }
+.tut-hint[open] summary::before { content: '− '; }
+.tut-hint[open] summary { margin-bottom: 8px; }
+.tut-success { display: none; margin: 0 18px 12px; padding: 12px 14px; border: 1px solid #2c5a3d; background: #0f1d15; flex-shrink: 0; }
+.tut-success.show { display: block; }
+.tut-success h3 { font-size: 13px; font-weight: 600; color: #5fd68c; margin-bottom: 6px; }
+.tut-success p { font-size: 12.5px; line-height: 1.55; color: #c3cbc5; }
+.tut-footer { padding: 10px 18px; border-top: 1px solid #1f2925; flex-shrink: 0; }
+.btn-reset { padding: 6px 12px; border: 1px solid #2a3530; background: transparent; color: #a6b0a9; font-size: 12px; cursor: pointer; }
+.btn-reset:hover { color: #e6e9e4; border-color: #3d4a44; }
+.tutorial-panel ::-webkit-scrollbar { width: 6px; }
+.tutorial-panel ::-webkit-scrollbar-thumb { background: #26302b; }
+
+/* Points at the control the current step needs */
+.tut-pulse { outline: 2px solid #1a8f4c; outline-offset: 2px; animation: tut-pulse 1.6s ease-in-out infinite; }
+.burp-editor.tut-pulse { outline-offset: -2px; }
+@keyframes tut-pulse { 50% { outline-color: rgba(26, 143, 76, .25); } }
+
+.toast-container { position: fixed; right: 16px; bottom: 56px; z-index: 9999; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.toast { max-width: 260px; padding: 8px 12px; background: #141b18; border: 1px solid #26302b; border-left: 2px solid #87928b; color: #e6e9e4; font: 12.5px/1.45 'IBM Plex Sans', sans-serif; animation: toast-in .18s ease-out; }
+.toast.success { border-left-color: #5fd68c; }
+.toast.error { border-left-color: #e5534b; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tut-pulse, .toast, .br-spinner { animation: none; }
+  .progress-fill { transition: none; }
+}

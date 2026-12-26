@@ -2,7 +2,7 @@
   "name": "cybercompanion",
   "version": "1.1.4",
   "description": "CyberCompanion — An interactive, offline educational guide for Web Application Penetration Testing",
-  "main": "main.js",
+  "main": "src/main/main.js",
   "author": "CyberAcademy",
   "license": "MIT",
   "scripts": {
@@ -21,21 +21,13 @@
     "appId": "com.cyberacademy.cybercompanion",
     "productName": "CyberCompanion",
     "files": [
-      "**/*",
-      "!dist/**",
-      "!build/**",
-      "!temp_asar/**",
-      "!restored_from_exe/**",
-      "!**/*.map",
-      "!**/*.log",
-      "!.*/**",
-      "!docs/**",
-      "!tests/**",
-      "!scripts/**"
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
     ],
     "win": {
       "target": "nsis",
-      "icon": "build/icon.png"
+      "icon": "assets/icon.png"
     }
   }
 }

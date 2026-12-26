@@ -6,9 +6,9 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const rendererSrc = read('renderer.js');
-const indexSrc = read('index.html');
-const tutorials = JSON.parse(read('tutorials.json'));
+const rendererSrc = read('src/app/renderer.js');
+const indexSrc = read('src/app/index.html');
+const tutorials = JSON.parse(read('src/app/tutorials.json'));
 
 function loadModuleIds() {
   const start = rendererSrc.indexOf('const MODULES = [');
@@ -82,7 +82,7 @@ test('tutorials.json: every step selector id/class exists in index.html or rende
 });
 
 test('tutorials.json: no legacy lab, target or dead-field wording', () => {
-  const raw = read('tutorials.json');
+  const raw = read('src/app/tutorials.json');
   assert.ok(!/docker|dvwa|juice|cybermart|localhost:3000|:8080|challengeKey|requiresWebview|mini proxy|lab mode|\bxp\b|achievement/i.test(raw));
 });
 
@@ -90,7 +90,7 @@ test('every lab flag maps to a labAPI launcher exposed by preload.js', () => {
   const block = /const LAB_BTN_MAP = \[([\s\S]*?)\];/.exec(rendererSrc)[1];
   const entries = [...block.matchAll(/flag:\s*'(\w+)',\s*fn:\s*'(\w+)'/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(entries.map((e) => e[0]).sort(), [...LAB_FLAGS].sort());
-  const preload = read('preload.js');
+  const preload = read('src/main/preload.js');
   for (const [flag, fn] of entries) {
     assert.ok(preload.includes(fn + ':'), flag + ' -> ' + fn + ' exposed');
     assert.ok(rendererSrc.includes("tut." + flag), flag + ' handled by startTutorial');
@@ -98,8 +98,8 @@ test('every lab flag maps to a labAPI launcher exposed by preload.js', () => {
 });
 
 test('preload.js bridge channels equal main.js ipcMain handle channels', () => {
-  const preload = read('preload.js');
-  const main = read('main.js');
+  const preload = read('src/main/preload.js');
+  const main = read('src/main/main.js');
   const bridge = [...preload.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((m) => m[1]).sort();
   const handled = [...main.matchAll(/ipcMain\.handle\('([^']+)'/g)].map((m) => m[1]);
   const labBlock = /const LAB_WINDOWS = \{([\s\S]*?)\};/.exec(main)[1];
@@ -117,13 +117,13 @@ const MISCONFIG_LABS = [
 ];
 
 test('misconfig labs are wired through main, preload and renderer', () => {
-  const main = read('main.js');
-  const preload = read('preload.js');
+  const main = read('src/main/main.js');
+  const preload = read('src/main/preload.js');
   for (const l of MISCONFIG_LABS) {
     const fn = 'openMisconfig' + l.suffix + 'Lab';
     const flag = 'requiresMisconfig' + l.suffix + 'Lab';
     const ch = 'lab:' + fn;
-    const row = new RegExp("'" + ch + "':\\s*\\['misconfig-lab\\.html',\\s*'" + l.name + " — CyberCompanion',\\s*'" + l.id + "'\\]");
+    const row = new RegExp("'" + ch + "':\\s*\\['misconfig/misconfig-lab\\.html',\\s*'" + l.name + " — CyberCompanion',\\s*'" + l.id + "'\\]");
     assert.ok(row.test(main), ch + ' row');
     assert.ok(preload.includes(fn + ": () => ipcRenderer.invoke('" + ch + "')"), fn + ' preload');
     assert.ok(new RegExp("flag:\\s*'" + flag + "',\\s*fn:\\s*'" + fn + "',\\s*label:\\s*'" + l.label + "'").test(rendererSrc), flag + ' map');
@@ -133,7 +133,7 @@ test('misconfig labs are wired through main, preload and renderer', () => {
 });
 
 test('openLabWindow keys windows by file and lab id', () => {
-  const main = read('main.js');
+  const main = read('src/main/main.js');
   assert.ok(main.includes('function openLabWindow(file, title, lab)'));
   assert.ok(main.includes('lab ? { query: { lab } } : undefined'));
   assert.ok(main.includes("file + (lab ? '?' + lab : '')"));
@@ -211,9 +211,9 @@ test('hydra/sqlmap/nmap tutorial waitForValues are accepted by their simulators'
 });
 
 test('incident lab is wired through main, preload, renderer and tutorials.json', () => {
-  const main = read('main.js');
-  const preload = read('preload.js');
-  assert.match(main, /'lab:openIncidentLab':\s*\['incident-lab\.html',\s*'Incident Investigation Challenge — CyberCompanion'\]/);
+  const main = read('src/main/main.js');
+  const preload = read('src/main/preload.js');
+  assert.match(main, /'lab:openIncidentLab':\s*\['incident\/incident-lab\.html',\s*'Incident Investigation Challenge — CyberCompanion'\]/);
   assert.ok(preload.includes("openIncidentLab: () => ipcRenderer.invoke('lab:openIncidentLab')"));
   assert.match(rendererSrc, /flag:\s*'requiresIncidentLab',\s*fn:\s*'openIncidentLab',\s*label:\s*'Launch Incident Investigation Challenge'/);
   assert.ok(rendererSrc.includes('tut.requiresIncidentLab) {'));
@@ -226,10 +226,10 @@ test('incident lab is wired through main, preload, renderer and tutorials.json',
 });
 
 test('SOC Wall is wired through main, preload and the B1 challenge list', () => {
-  const main = read('main.js');
-  const preload = read('preload.js');
-  const rendererSrc = read('renderer.js');
-  assert.match(main, /'lab:openSocWallLab':\s*\['soc-wall-lab\.html',\s*'SOC Wall Challenge — CyberCompanion'\]/);
+  const main = read('src/main/main.js');
+  const preload = read('src/main/preload.js');
+  const rendererSrc = read('src/app/renderer.js');
+  assert.match(main, /'lab:openSocWallLab':\s*\['soc-wall\/soc-wall-lab\.html',\s*'SOC Wall Challenge — CyberCompanion'\]/);
   assert.ok(preload.includes("openSocWallLab: () => ipcRenderer.invoke('lab:openSocWallLab')"));
   const start = rendererSrc.indexOf("mod.id === 'soc-simulator'");
   const branch = rendererSrc.slice(start, rendererSrc.indexOf('} else if (window.TUTORIALS)', start));
@@ -242,9 +242,9 @@ test('SOC Wall is wired through main, preload and the B1 challenge list', () => 
 });
 
 test('phishing lab is wired through main, preload and renderer', () => {
-  const main = read('main.js');
-  const preload = read('preload.js');
-  assert.match(main, /'lab:openPhishingLab':\s*\['phishing-lab\.html',\s*'Phishing Inbox Challenge — CyberCompanion'\]/);
+  const main = read('src/main/main.js');
+  const preload = read('src/main/preload.js');
+  assert.match(main, /'lab:openPhishingLab':\s*\['phishing\/phishing-lab\.html',\s*'Phishing Inbox Challenge — CyberCompanion'\]/);
   assert.ok(preload.includes("openPhishingLab: () => ipcRenderer.invoke('lab:openPhishingLab')"));
   assert.match(rendererSrc, /flag:\s*'requiresPhishingLab',\s*fn:\s*'openPhishingLab',\s*label:\s*'Launch Phishing Inbox'/);
   assert.ok(rendererSrc.includes('tut.requiresPhishingLab) {'));
